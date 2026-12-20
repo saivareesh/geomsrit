@@ -5,6 +5,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { NODE_COORDS, MANUAL_CONNECTIONS, buildAdjacency, findShortestPath } from './graph.js';
 
 const MODEL_FILE = './final.glb';
+const SHADOW_GLB_FILE = './Shadow.glb';
 const FLOOR_HEIGHT = 18.6;
 const MIST_HEX = 0xdbe4ee;
 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
@@ -343,7 +344,7 @@ function createFloorRing(radiusInner, radiusOuter, colorHex) {
   return ring;
 }
 
-// 1. Ranma (Robot) — unchanged
+// 1. Ranma (Robot)
 function createRanmaCharacter() {
   const root = new THREE.Group();
   const s = 1.55;
@@ -419,7 +420,7 @@ function createRanmaCharacter() {
   return root;
 }
 
-// 2. Kid-sized Monkey D. Luffy — unchanged
+// 2. Kid-sized Monkey D. Luffy
 function createLuffyCharacter() {
   const root = new THREE.Group();
   const s = 1.48;
@@ -640,7 +641,7 @@ function createLuffyCharacter() {
   return root;
 }
 
-// 3. Iron Man (High-Detail Mark LXXXV Nano-Suit)
+// 3. Iron Man
 function createIronManCharacter() {
   const root = new THREE.Group();
   const s = 1.72;
@@ -841,7 +842,7 @@ function createIronManCharacter() {
   return root;
 }
 
-// 4. Thor (Detailed Asgardian Armor, Beard/Hair, Crimson Cape & Mjolnir)
+// 4. Thor
 function createThorCharacter() {
   const root = new THREE.Group();
   const s = 1.78;
@@ -1322,7 +1323,7 @@ function createZoroCharacter() {
   return root;
 }
 
-// 6. Shadow / Cid Kagenou (Anime-Accurate Masked Slime Suit, Layered Tattered Shadow Cloak & Slime Katana)
+// 6. Shadow / Cid Kagenou (procedural fallback before Shadow.glb loads)
 function createShadowCharacter() {
   const root = new THREE.Group();
   const s = 1.72;
@@ -1356,14 +1357,12 @@ function createShadowCharacter() {
   const body = new THREE.Group();
   root.add(body);
 
-  // --- TAILORED DOUBLE-BREASTED SLIME TRENCH COAT ---
   const upperCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.215 * s, 0.152 * s, 0.44 * s, 18), slimeCoatMat);
   upperCoat.position.y = 1.05 * s;
   upperCoat.scale.set(1.1, 1.0, 0.78);
   upperCoat.castShadow = true;
   body.add(upperCoat);
 
-  // Flared trench coat skirt split slightly at front
   const coatSkirt = new THREE.Mesh(
     new THREE.CylinderGeometry(0.158 * s, 0.29 * s, 0.52 * s, 20, 1, false, Math.PI * 0.08, Math.PI * 1.84),
     slimeCoatMat
@@ -1373,7 +1372,6 @@ function createShadowCharacter() {
   coatSkirt.castShadow = true;
   body.add(coatSkirt);
 
-  // Waist belt + gold filigree buckle + double-breasted gold buttons
   const waistBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.165 * s, 0.055 * s, 18), slimeMaskMat);
   waistBelt.position.y = 0.83 * s;
   waistBelt.scale.set(1.08, 1.0, 0.8);
@@ -1405,7 +1403,6 @@ function createShadowCharacter() {
     body.add(chestTrim, skirtTrim, shoulderEpaulet);
   }
 
-  // High popped anime collar wrapping lower face/neck
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.165 * s, 0.195 * s, 0.19 * s, 18, 1, true), slimeCoatMat);
   collar.material = collar.material.clone();
   collar.material.side = THREE.DoubleSide;
@@ -1415,7 +1412,6 @@ function createShadowCharacter() {
   collarRim.position.y = 1.38 * s;
   body.add(collar, collarRim);
 
-  // --- MULTI-PANEL FLOWING SHADOW CLOAK (Inner Deep Violet Lining + Outer Obsidian Mantle) ---
   const cloakGroup = new THREE.Group();
   cloakGroup.position.set(0, 1.22 * s, -0.18 * s);
   cloakGroup.rotation.x = 0.22;
@@ -1438,7 +1434,6 @@ function createShadowCharacter() {
 
   cloakGroup.add(cloakCenter, cloakInner, cloakWingL, cloakWingR);
 
-  // --- ANIME HEAD: LOWER FACE MASK, GLOWING CRIMSON EYES & MESSY BANGS ---
   const headGroup = new THREE.Group();
   headGroup.position.y = 1.47 * s;
   body.add(headGroup);
@@ -1453,7 +1448,6 @@ function createShadowCharacter() {
   chin.rotation.x = Math.PI;
   headGroup.add(chin);
 
-  // Iconic Shadow Black Lower-Face Mask (covers nose & mouth cleanly)
   const faceMask = new THREE.Mesh(
     new THREE.SphereGeometry(0.203 * s, 22, 16, 0, Math.PI * 2, Math.PI * 0.48, Math.PI * 0.52),
     slimeMaskMat
@@ -1466,7 +1460,6 @@ function createShadowCharacter() {
   maskTopEdge.position.y = -0.005 * s;
   headGroup.add(maskTopEdge);
 
-  // Sharp Anime Crimson Eyes with White Catchlights & Furrowed Brows
   for (const side of [-1, 1]) {
     const eyeGlow = new THREE.Mesh(new THREE.BoxGeometry(0.058 * s, 0.022 * s, 0.02 * s), crimsonEyeMat);
     eyeGlow.position.set(side * 0.068 * s, 0.024 * s, 0.185 * s);
@@ -1482,19 +1475,16 @@ function createShadowCharacter() {
     headGroup.add(eyeGlow, catchlight, brow);
   }
 
-  // Anime-accurate Layered Black Hair + Long Front Bangs Framing Eyes
   const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.216 * s, 20, 20), hairMat);
   hairCap.position.set(0, 0.04 * s, -0.03 * s);
   headGroup.add(hairCap);
 
   const spikeGeo = new THREE.ConeGeometry(0.04 * s, 0.145 * s, 6);
   const hairSpikes = [
-    // Front anime bangs framing the eyes
     [-0.11, 0.08, 0.175, 0.72, 0, 0.24],
     [-0.035, 0.095, 0.185, 0.78, 0, 0.06],
     [0.045, 0.095, 0.185, 0.78, 0, -0.08],
     [0.115, 0.08, 0.175, 0.72, 0, -0.24],
-    // Side & crown wind-swept spikes
     [-0.185, 0.03, 0.06, 0.15, 0, 0.85],
     [0.185, 0.03, 0.06, 0.15, 0, -0.85],
     [-0.12, 0.15, -0.05, -0.2, 0, 0.55],
@@ -1509,7 +1499,6 @@ function createShadowCharacter() {
     headGroup.add(sp);
   }
 
-  // --- SLEEK SLIME ARMS & GLOWING VIOLET-OBSIDIAN SLIME KATANA ---
   const makeArm = (xSign) => {
     const pivot = new THREE.Group();
     pivot.position.set(xSign * 0.25 * s, 1.21 * s, 0);
@@ -1532,7 +1521,6 @@ function createShadowCharacter() {
   const leftArm = makeArm(-1);
   const rightArm = makeArm(1);
 
-  // Iconic Slime Sword (obsidian spine + glowing violet energy edge)
   const swordGroup = new THREE.Group();
   swordGroup.position.set(0, -0.46 * s, 0.14 * s);
   swordGroup.rotation.x = Math.PI * 0.42;
@@ -1551,7 +1539,6 @@ function createShadowCharacter() {
   swordGroup.add(hilt, pommel, guard, bladeCore, bladeAura);
   rightArm.add(swordGroup);
 
-  // --- SLEEK DARK LEGS & TALL COMBAT BOOTS ---
   const makeLeg = (xSign) => {
     const pivot = new THREE.Group();
     pivot.position.set(xSign * 0.1 * s, 0.48 * s, 0);
@@ -1589,6 +1576,66 @@ for (const av of Object.values(avatarsByKey)) {
   av.visible = false;
   scene.add(av);
 }
+
+// Replace Shadow with rigged ./Shadow.glb (with Idle, Walk, Sprint, Jump clips)
+let shadowRigData = null;
+const shadowGltfLoader = new GLTFLoader();
+
+(async () => {
+  try {
+    const gltf = await shadowGltfLoader.loadAsync(SHADOW_GLB_FILE);
+    const glbModel = gltf.scene;
+    const prevShadow = avatarsByKey.shadow;
+    const ring = prevShadow.userData?.ring || createFloorRing(0.5 * 1.72, 0.7 * 1.72, 0xa855f7);
+
+    glbModel.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = !isMobile;
+        child.receiveShadow = !isMobile;
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(glbModel);
+    const height = Math.max(box.max.y - box.min.y, 0.001);
+    glbModel.scale.setScalar(2.65 / height);
+    glbModel.updateMatrixWorld(true);
+    const scaledBox = new THREE.Box3().setFromObject(glbModel);
+    glbModel.position.y -= scaledBox.min.y;
+
+    const shadowRoot = new THREE.Group();
+    shadowRoot.add(glbModel);
+    if (ring.parent) ring.parent.remove(ring);
+    shadowRoot.add(ring);
+
+    const mixer = new THREE.AnimationMixer(glbModel);
+    const actions = {};
+    for (const clip of gltf.animations) {
+      actions[clip.name] = mixer.clipAction(clip);
+    }
+
+    const initialAction = actions.Idle || Object.values(actions)[0] || null;
+    if (initialAction) {
+      initialAction.reset().setEffectiveWeight(1).play();
+    }
+
+    shadowRoot.position.copy(prevShadow.position);
+    shadowRoot.rotation.copy(prevShadow.rotation);
+    shadowRoot.visible = prevShadow.visible;
+    shadowRoot.userData = {
+      ring,
+      eyeHeight: 2.55,
+      isGlbShadow: true
+    };
+
+    scene.remove(prevShadow);
+    scene.add(shadowRoot);
+    avatarsByKey.shadow = shadowRoot;
+    shadowRigData = { mixer, actions, activeAction: initialAction };
+    syncActiveCharacterVisibility();
+  } catch (err) {
+    console.warn('[GeoMSRIT] Falling back to procedural Shadow rig:', err);
+  }
+})();
 
 function createDoorSignSprite(roomCode) {
   const subtitle = ROOM_TITLES[roomCode] || (roomCode.startsWith('AB6') ? 'Level 6 Room' : 'Level 5 Room');
@@ -2414,7 +2461,6 @@ function buildStairAwarePoints(route) {
   });
 }
 
-// For Zoro (The Lost Man): always goes to a random wrong location and ~45% of the time stops in front of a wall
 function buildZoroLostRoute(startRoom, requestedEndRoom) {
   const wrongCandidates = roomNames.filter((r) => r !== startRoom && r !== requestedEndRoom);
   const wrongRoom =
@@ -2753,7 +2799,30 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-function animateLimbs(group, isMoving, elapsed, speedMult = 1) {
+function animateLimbs(group, isMoving, elapsed, speedMult = 1, dt = 0.016, stateHint = {}) {
+  if (group.userData?.isGlbShadow && shadowRigData) {
+    const { mixer, actions } = shadowRigData;
+    let desiredName = 'Idle';
+    if (stateHint.jumping && actions.Jump) desiredName = 'Jump';
+    else if (isMoving && stateHint.sprinting && actions.Sprint) desiredName = 'Sprint';
+    else if (isMoving && actions.Walk) desiredName = 'Walk';
+    else if (actions.Idle) desiredName = 'Idle';
+
+    const next = actions[desiredName];
+    if (next && next !== shadowRigData.activeAction) {
+      next.reset().setEffectiveTimeScale(speedMult).setEffectiveWeight(1).play();
+      if (shadowRigData.activeAction) {
+        next.crossFadeFrom(shadowRigData.activeAction, 0.14, true);
+      }
+      shadowRigData.activeAction = next;
+    }
+    if (shadowRigData.activeAction) {
+      shadowRigData.activeAction.setEffectiveTimeScale(isMoving ? speedMult : 1);
+    }
+    mixer.update(dt);
+    return;
+  }
+
   const { body, leftArm, rightArm, leftLeg, rightLeg, cape, cloak, sparkRing } = group.userData;
   if (!leftArm) return;
 
@@ -2942,7 +3011,10 @@ function updateFreeRoam(dt, elapsed) {
 
   avatar.position.copy(roamState.pos);
   syncActiveCharacterVisibility();
-  animateLimbs(avatar, isMoving, elapsed, isSprinting ? 1.5 : 1.0);
+  animateLimbs(avatar, isMoving, elapsed, isSprinting ? 1.5 : 1.0, dt, {
+    sprinting: isSprinting,
+    jumping: !roamState.grounded
+  });
 
   const eyeHeight = avatar.userData.eyeHeight || 2.1;
   const eyePos = new THREE.Vector3(roamState.pos.x, roamState.pos.y + eyeHeight, roamState.pos.z);
@@ -3009,7 +3081,10 @@ function animate() {
 
     avatar.position.copy(pos);
     syncActiveCharacterVisibility();
-    animateLimbs(avatar, isMoving, elapsed, 1.2);
+    animateLimbs(avatar, isMoving, elapsed, 1.2, isPaused ? 0 : dt, {
+      sprinting: false,
+      jumping: false
+    });
 
     if (tangent.lengthSq() > 0.0001) {
       const lookTarget = pos.clone().add(tangent);
