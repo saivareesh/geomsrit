@@ -55,7 +55,6 @@ const CHARACTER_OPTIONS = [
   { key: 'shadow', label: 'Shadow (Cid Kagenou)', title: 'Shadow • Eminence Guide', ringColor: 0xa855f7 }
 ];
 
-// Single-option scrollable character selector matching the room dropdown style
 function setupCharacterSelector() {
   const anchor = charRobotBtn || charLuffyBtn;
   if (!anchor || !anchor.parentElement) return null;
@@ -275,6 +274,7 @@ function setNavCamMode(mode) {
 function setRoamCamMode(mode) {
   roamCamMode = mode;
   roamState.pitch = 0.0;
+  roamState.orbitPitch = 0.14;
   roamCam3pBtn.classList.toggle('active', mode === '3p');
   roamCam1pBtn.classList.toggle('active', mode === '1p');
   syncActiveCharacterVisibility();
@@ -1601,6 +1601,7 @@ const shadowGltfLoader = new GLTFLoader();
     glbModel.updateMatrixWorld(true);
     const scaledBox = new THREE.Box3().setFromObject(glbModel);
     glbModel.position.y -= scaledBox.min.y;
+    glbModel.rotation.y = Math.PI; // Flip so Shadow faces forward along movement direction
 
     const shadowRoot = new THREE.Group();
     shadowRoot.add(glbModel);
@@ -1715,6 +1716,8 @@ const roamState = {
   velY: 0,
   yaw: 0,
   pitch: 0.0,
+  orbitYaw: 0,
+  orbitPitch: 0.14,
   grounded: true
 };
 const raycaster = new THREE.Raycaster();
@@ -1805,6 +1808,8 @@ renderer.domElement.addEventListener('touchmove', (e) => {
         const dy = t.clientY - lookTouch.lastY;
         lookTouch.lastX = t.clientX;
         lookTouch.lastY = t.clientY;
+        roamState.orbitYaw -= dx * 0.0065;
+        roamState.orbitPitch = THREE.MathUtils.clamp(roamState.orbitPitch + dy * 0.0045, -0.55, 1.05);
         roamState.yaw -= dx * 0.0055;
         roamState.pitch = THREE.MathUtils.clamp(roamState.pitch + dy * 0.0045, -1.15, 1.15);
       }
@@ -2261,12 +2266,14 @@ function spawnPlayerAtFloorFront(floorKey) {
   roamState.lastSafePos.copy(roamState.pos);
   roamState.velY = 0;
   roamState.pitch = 0.0;
+  roamState.orbitPitch = 0.14;
   roamState.grounded = true;
 
   if (lookTarget) {
     const dx = lookTarget.x - spawn.x;
     const dz = lookTarget.z - spawn.z;
     roamState.yaw = Math.atan2(-dx, -dz);
+    roamState.orbitYaw = roamState.yaw;
   }
 
   const avatar = getActiveAvatar();
@@ -2338,6 +2345,8 @@ renderer.domElement.addEventListener('click', () => {
 
 window.addEventListener('mousemove', (e) => {
   if (appMode === 'roam' && document.pointerLockElement === renderer.domElement) {
+    roamState.orbitYaw -= e.movementX * 0.003;
+    roamState.orbitPitch = THREE.MathUtils.clamp(roamState.orbitPitch + e.movementY * 0.0024, -0.55, 1.05);
     roamState.yaw -= e.movementX * 0.0024;
     roamState.pitch = THREE.MathUtils.clamp(roamState.pitch + e.movementY * 0.0022, -1.15, 1.15);
   } else if (appMode === 'nav' && navCamMode !== 'free' && navDrag.active) {
@@ -2799,6 +2808,12 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+function shortestAngleDiff(current, target) {
+  let diff = (target - current + Math.PI) % (Math.PI * 2);
+  if (diff < 0) diff += Math.PI * 2;
+  return diff - Math.PI;
+}
+
 function animateLimbs(group, isMoving, elapsed, speedMult = 1, dt = 0.016, stateHint = {}) {
   if (group.userData?.isGlbShadow && shadowRigData) {
     const { mixer, actions } = shadowRigData;
@@ -2808,18 +2823,26 @@ function animateLimbs(group, isMoving, elapsed, speedMult = 1, dt = 0.016, state
     else if (isMoving && actions.Walk) desiredName = 'Walk';
     else if (actions.Idle) desiredName = 'Idle';
 
+    const clipSpeed = desiredName === 'Sprint' ? 1.05 : 0.85;
     const next = actions[desiredName];
     if (next && next !== shadowRigData.activeAction) {
-      next.reset().setEffectiveTimeScale(speedMult).setEffectiveWeight(1).play();
+      next.reset().setEffectiveTimeScale(clipSpeed).setEffectiveWeight(1).play();
       if (shadowRigData.activeAction) {
         next.crossFadeFrom(shadowRigData.activeAction, 0.14, true);
       }
       shadowRigData.activeAction = next;
     }
     if (shadowRigData.activeAction) {
-      shadowRigData.activeAction.setEffectiveTimeScale(isMoving ? speedMult : 1);
+      shadowRigData.activeAction.setEffectiveTimeScale(isMoving ? clipSpeed : 1);
     }
     mixer.update(dt);
+
+    const armL = group.getObjectByName('UpperArm_L');
+    const armR = group.getObjectByName('UpperArm_R');
+    if (armL && armR) {
+      armL.rotation.z += 0.25;
+      armR.rotation.z -= 0.25;
+    }
     return;
   }
 
@@ -2872,20 +2895,27 @@ function updateFreeRoam(dt, elapsed) {
 
   const avatar = getActiveAvatar();
   const turnSpeed = 1.9;
-  if (keysPressed.has('q')) roamState.yaw += turnSpeed * dt;
-  if (keysPressed.has('e')) roamState.yaw -= turnSpeed * dt;
+  if (keysPressed.has('q')) {
+    roamState.yaw += turnSpeed * dt;
+    roamState.orbitYaw += turnSpeed * dt;
+  }
+  if (keysPressed.has('e')) {
+    roamState.yaw -= turnSpeed * dt;
+    roamState.orbitYaw -= turnSpeed * dt;
+  }
 
-  const forward = new THREE.Vector3(-Math.sin(roamState.yaw), 0, -Math.cos(roamState.yaw));
-  const right = new THREE.Vector3(Math.cos(roamState.yaw), 0, -Math.sin(roamState.yaw));
+  // Movement basis follows the camera's horizontal orbit yaw so 360° free-look works naturally
+  const camForward = new THREE.Vector3(-Math.sin(roamState.orbitYaw), 0, -Math.cos(roamState.orbitYaw));
+  const camRight = new THREE.Vector3(Math.cos(roamState.orbitYaw), 0, -Math.sin(roamState.orbitYaw));
 
   const move = new THREE.Vector3();
-  if (keysPressed.has('w') || keysPressed.has('arrowup')) move.add(forward);
-  if (keysPressed.has('s') || keysPressed.has('arrowdown')) move.sub(forward);
-  if (keysPressed.has('d') || keysPressed.has('arrowright')) move.add(right);
-  if (keysPressed.has('a') || keysPressed.has('arrowleft')) move.sub(right);
+  if (keysPressed.has('w') || keysPressed.has('arrowup')) move.add(camForward);
+  if (keysPressed.has('s') || keysPressed.has('arrowdown')) move.sub(camForward);
+  if (keysPressed.has('d') || keysPressed.has('arrowright')) move.add(camRight);
+  if (keysPressed.has('a') || keysPressed.has('arrowleft')) move.sub(camRight);
 
-  if (Math.abs(joyInput.y) > 0.08) move.addScaledVector(forward, joyInput.y);
-  if (Math.abs(joyInput.x) > 0.08) move.addScaledVector(right, joyInput.x);
+  if (Math.abs(joyInput.y) > 0.08) move.addScaledVector(camForward, joyInput.y);
+  if (Math.abs(joyInput.x) > 0.08) move.addScaledVector(camRight, joyInput.x);
 
   const isMoving = move.lengthSq() > 0.001;
   const isSprinting = keysPressed.has('shift') || mobileSprint;
@@ -2954,7 +2984,13 @@ function updateFreeRoam(dt, elapsed) {
       roamState.pos.z = stepZ;
     }
 
-    avatar.rotation.y = Math.atan2(move.x, move.z);
+    const targetYaw = Math.atan2(move.x, move.z);
+    avatar.rotation.y += shortestAngleDiff(avatar.rotation.y, targetYaw) * Math.min(1, dt * 14);
+    roamState.yaw = targetYaw;
+
+    // Smoothly swing camera behind the character while moving (including walking back toward camera)
+    const followRate = isSprinting ? 4.2 : 2.6;
+    roamState.orbitYaw += shortestAngleDiff(roamState.orbitYaw, targetYaw) * Math.min(1, dt * followRate);
   } else if (roamCamMode === '1p') {
     avatar.rotation.y = roamState.yaw + Math.PI;
   }
@@ -3029,11 +3065,11 @@ function updateFreeRoam(dt, elapsed) {
     camera.lookAt(eyePos.clone().add(lookDir));
   } else {
     const desiredDist = isMobile ? 5.2 : 5.6;
-    const clampedPitch = THREE.MathUtils.clamp(roamState.pitch, -0.85, 0.85);
+    const clampedPitch = THREE.MathUtils.clamp(roamState.orbitPitch, -0.45, 0.95);
     const camBackDir = new THREE.Vector3(
-      Math.sin(roamState.yaw) * Math.cos(clampedPitch),
+      -Math.sin(roamState.orbitYaw) * Math.cos(clampedPitch),
       Math.sin(clampedPitch) + 0.06,
-      Math.cos(roamState.yaw) * Math.cos(clampedPitch)
+      -Math.cos(roamState.orbitYaw) * Math.cos(clampedPitch)
     ).normalize();
 
     raycaster.set(eyePos, camBackDir);
@@ -3044,14 +3080,14 @@ function updateFreeRoam(dt, elapsed) {
     }
 
     const desiredCamPos = eyePos.clone().addScaledVector(camBackDir, safeDist);
-    camera.position.lerp(desiredCamPos, 0.25);
+    camera.position.lerp(desiredCamPos, isMoving ? 0.22 : 0.14);
 
-    const aheadPoint = new THREE.Vector3(
-      roamState.pos.x - Math.sin(roamState.yaw) * 14.0,
-      roamState.pos.y + eyeHeight * 1.05 - Math.sin(clampedPitch) * 6.0,
-      roamState.pos.z - Math.cos(roamState.yaw) * 14.0
+    const lookTarget = new THREE.Vector3(
+      roamState.pos.x,
+      roamState.pos.y + eyeHeight * 0.72,
+      roamState.pos.z
     );
-    camera.lookAt(aheadPoint);
+    camera.lookAt(lookTarget);
   }
 }
 
