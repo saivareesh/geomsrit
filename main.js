@@ -5,7 +5,13 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { NODE_COORDS, MANUAL_CONNECTIONS, buildAdjacency, findShortestPath } from './graph.js';
 
 const MODEL_FILE = './final.glb';
-const SHADOW_GLB_FILE = './Shadow.glb';
+const CHARACTER_GLB_CONFIG = {
+  ironman: { file: './characters/iron_final.compressed.glb', height: 2.65, eyeHeight: 2.55, rotY: 0 },
+  luffy:   { file: './characters/luffy_final.compressed.glb', height: 2.35, eyeHeight: 2.20, rotY: 0 },
+  shadow:  { file: './characters/Shadow_final_rigged.compressed.glb', height: 2.65, eyeHeight: 2.55, rotY: 0 },
+  thor:    { file: './characters/Thor_final.compressed.glb', height: 2.75, eyeHeight: 2.62, rotY: 0 },
+  zoro:    { file: './characters/zoro_final.compressed.glb', height: 2.65, eyeHeight: 2.55, rotY: 0 }
+};
 const FLOOR_HEIGHT = 18.6;
 const MIST_HEX = 0xdbe4ee;
 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
@@ -20,10 +26,14 @@ const ROOM_TITLES = {
   AB608: "Women's Washroom"
 };
 
+function getFloorLabelFromCode(code) {
+  return code.startsWith('AB6') ? 'Floor 4' : 'Floor 3';
+}
+
 function getRoomDisplayName(code) {
-  const level = code.startsWith('AB6') ? 'Level 6' : 'Level 5';
+  const floor = getFloorLabelFromCode(code);
   const custom = ROOM_TITLES[code];
-  return custom ? `${code} — ${custom} (${level})` : `${code} (${level})`;
+  return custom ? `${code} — ${custom} (${floor})` : `${code} (${floor})`;
 }
 
 function getShortRoomName(code) {
@@ -90,6 +100,45 @@ function setupCharacterSelector() {
 
 const charSelectEl = setupCharacterSelector();
 
+// Ensure Jump button is available on mobile touch controls (even if omitted from index.html)
+let mobJumpBtn = document.getElementById('mob-jump');
+function ensureMobileJumpButton() {
+  if (mobJumpBtn) return mobJumpBtn;
+  const actionsWrap = mobileControlsEl?.querySelector('.mobile-actions');
+  if (!actionsWrap) return null;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'mob-jump';
+  btn.className = 'mob-btn';
+  btn.textContent = 'Jump';
+  actionsWrap.insertBefore(btn, actionsWrap.firstChild);
+  mobJumpBtn = btn;
+  return btn;
+}
+ensureMobileJumpButton();
+
+// Add Zoro fun-only warning note right under the character dropdown
+const zoroNoteEl = document.createElement('div');
+zoroNoteEl.id = 'zoro-warning-note';
+zoroNoteEl.style.cssText = `
+  display: none;
+  margin: 6px 0 10px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.22), rgba(245, 158, 11, 0.08));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(253, 224, 71, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #fef3c7;
+  font-size: 12px;
+  line-height: 1.45;
+`;
+zoroNoteEl.innerHTML = '<strong>Fun Only:</strong> Roronoa Zoro (The Lost Man) has a terrible sense of direction and <strong>cannot be used for real navigation</strong>—he intentionally picks wrong rooms or stops at walls.';
+if (charSelectEl && charSelectEl.parentElement) {
+  charSelectEl.parentElement.insertAdjacentElement('afterend', zoroNoteEl);
+}
+
 const startSelect = document.getElementById('start-node');
 const endSelect = document.getElementById('end-node');
 const findBtn = document.getElementById('navigate-btn');
@@ -116,6 +165,659 @@ const navCam1pBtn = document.getElementById('nav-cam-1p');
 const roamCam3pBtn = document.getElementById('roam-cam-3p');
 const roamCam1pBtn = document.getElementById('roam-cam-1p');
 
+// Inject Apple Liquid Glass UI, Fullscreen Toggle (Mobile & Desktop), Live Nav Card, About Developers & Collapsible Disclaimers
+function injectEnhancedStylesAndFooter() {
+  if (!document.getElementById('geomsrit-enhanced-styles')) {
+    const style = document.createElement('style');
+    style.id = 'geomsrit-enhanced-styles';
+    style.textContent = `
+      :root {
+        --lg-surface: rgba(18, 26, 42, 0.56);
+        --lg-surface-strong: rgba(15, 22, 38, 0.72);
+        --lg-sheen: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 42%, rgba(125, 211, 252, 0.11) 100%);
+        --lg-border: rgba(255, 255, 255, 0.28);
+        --lg-border-soft: rgba(255, 255, 255, 0.16);
+        --lg-specular: inset 0 1px 1px rgba(255, 255, 255, 0.45), inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+        --lg-shadow: 0 20px 46px rgba(10, 18, 34, 0.34);
+        --lg-accent-grad: linear-gradient(180deg, rgba(64, 169, 255, 0.92) 0%, rgba(10, 132, 255, 0.95) 100%);
+        --lg-accent-glow: 0 6px 20px rgba(10, 132, 255, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.55);
+      }
+
+      /* Apple Liquid Glass Drawer & Panel */
+      .panel {
+        background: var(--lg-sheen), var(--lg-surface) !important;
+        backdrop-filter: blur(28px) saturate(195%) !important;
+        -webkit-backdrop-filter: blur(28px) saturate(195%) !important;
+        border: 1px solid var(--lg-border) !important;
+        border-radius: 24px !important;
+        box-shadow: var(--lg-specular), var(--lg-shadow) !important;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+      }
+      .panel::-webkit-scrollbar { width: 5px; }
+      .panel::-webkit-scrollbar-track { background: transparent; }
+      .panel::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.25);
+        border-radius: 999px;
+      }
+
+      .collapse-btn {
+        background: var(--lg-sheen), var(--lg-surface-strong) !important;
+        backdrop-filter: blur(24px) saturate(190%) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+        border: 1px solid var(--lg-border) !important;
+        border-radius: 15px !important;
+        box-shadow: var(--lg-specular), 0 12px 28px rgba(10, 18, 34, 0.32) !important;
+        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease !important;
+      }
+      .collapse-btn:hover {
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.3), rgba(56, 189, 248, 0.18)), var(--lg-surface-strong) !important;
+        color: #ffffff !important;
+      }
+      .collapse-btn:active { transform: scale(0.94); }
+
+      .brand h1 {
+        letter-spacing: -0.2px !important;
+        text-shadow: 0 1px 10px rgba(0, 0, 0, 0.25);
+      }
+      .badge {
+        background: rgba(255, 255, 255, 0.14) !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important;
+        color: #e0f2fe !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+      }
+
+      /* Liquid Glass Segmented Mode Control */
+      .mode-switch {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid var(--lg-border-soft) !important;
+        border-radius: 999px !important;
+        padding: 4px !important;
+        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.18);
+      }
+      .mode-btn {
+        border-radius: 999px !important;
+        color: rgba(241, 245, 249, 0.78) !important;
+        transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      }
+      .mode-btn.active {
+        background: var(--lg-accent-grad) !important;
+        color: #ffffff !important;
+        box-shadow: var(--lg-accent-glow) !important;
+      }
+
+      /* Frosted Selects & Inputs */
+      select, #char-select {
+        background: rgba(255, 255, 255, 0.11) !important;
+        border: 1px solid rgba(255, 255, 255, 0.24) !important;
+        border-radius: 13px !important;
+        color: #ffffff !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+        backdrop-filter: blur(12px);
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      select:focus, #char-select:focus {
+        border-color: rgba(125, 211, 252, 0.85) !important;
+        background: rgba(255, 255, 255, 0.16) !important;
+      }
+      select option, #char-select option {
+        background: #0f172a;
+        color: #f8fafc;
+      }
+
+      /* Liquid Glass Buttons & Chips */
+      #navigate-btn {
+        background: var(--lg-accent-grad) !important;
+        border: 1px solid rgba(255, 255, 255, 0.34) !important;
+        border-radius: 13px !important;
+        box-shadow: var(--lg-accent-glow) !important;
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease !important;
+      }
+      #navigate-btn:hover { filter: brightness(1.08); }
+      #navigate-btn:active { transform: scale(0.97); }
+
+      .secondary-btn, .chip-btn {
+        background: rgba(255, 255, 255, 0.1) !important;
+        border: 1px solid rgba(255, 255, 255, 0.22) !important;
+        border-radius: 12px !important;
+        color: #f1f5f9 !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease !important;
+      }
+      .secondary-btn:hover, .chip-btn:hover {
+        background: rgba(255, 255, 255, 0.18) !important;
+        color: #ffffff !important;
+      }
+      .secondary-btn:active, .chip-btn:active { transform: scale(0.96); }
+      .chip-btn.active {
+        background: linear-gradient(180deg, rgba(56, 189, 248, 0.42), rgba(14, 165, 233, 0.48)) !important;
+        border-color: rgba(186, 230, 253, 0.72) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.52) !important;
+      }
+
+      /* Guide Box & Controls Card */
+      .guide-box, .controls-card {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        border-radius: 16px !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+      }
+      .guide-header { color: #bae6fd !important; }
+      label, .sub-label { color: rgba(226, 232, 240, 0.82) !important; }
+      #output { border-top-color: rgba(255, 255, 255, 0.18) !important; }
+      .step-item:hover { background: rgba(255, 255, 255, 0.14) !important; }
+      kbd {
+        background: rgba(255, 255, 255, 0.14) !important;
+        border: 1px solid rgba(255, 255, 255, 0.28) !important;
+        border-radius: 6px !important;
+      }
+
+      /* Top-Right Apple Liquid Glass Floating HUD Capsule (Desktop + Mobile) */
+      #mobile-nav-hud {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        z-index: 22;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px 6px 12px;
+        border-radius: 999px;
+        background: var(--lg-sheen), var(--lg-surface-strong);
+        backdrop-filter: blur(26px) saturate(195%);
+        -webkit-backdrop-filter: blur(26px) saturate(195%);
+        border: 1px solid var(--lg-border);
+        box-shadow: var(--lg-specular), 0 12px 32px rgba(10, 18, 34, 0.34);
+        color: #f8fafc;
+        font-size: 12px;
+        font-weight: 600;
+        pointer-events: auto;
+      }
+      #mobile-nav-hud .hud-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 10px #34d399;
+        flex: 0 0 auto;
+      }
+      #mobile-nav-hud .hud-floor {
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #e0f2fe;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      #hud-mode-switch {
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.34);
+        background: var(--lg-accent-grad);
+        box-shadow: var(--lg-accent-glow);
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        flex: 0 0 auto;
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+      }
+      #hud-mode-switch:hover { filter: brightness(1.08); }
+      #hud-mode-switch:active { transform: scale(0.95); }
+
+      #hud-fullscreen-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 32px;
+        height: 28px;
+        padding: 0 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.14);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        flex: 0 0 auto;
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+      }
+      #hud-fullscreen-btn:hover { background: rgba(255, 255, 255, 0.24); }
+      #hud-fullscreen-btn:active { transform: scale(0.93); }
+      #hud-fullscreen-btn.active {
+        background: linear-gradient(180deg, rgba(52, 211, 153, 0.78), rgba(16, 185, 129, 0.88));
+        border-color: rgba(167, 243, 208, 0.65);
+      }
+
+      /* Sleek Apple Maps Liquid Glass Turn-by-Turn Navigation Card */
+      #live-nav-card {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(430px, calc(100vw - 24px));
+        z-index: 18;
+        padding: 13px 15px;
+        border-radius: 22px;
+        background: var(--lg-sheen), var(--lg-surface-strong);
+        backdrop-filter: blur(28px) saturate(195%);
+        -webkit-backdrop-filter: blur(28px) saturate(195%);
+        border: 1px solid var(--lg-border);
+        box-shadow: var(--lg-specular), 0 20px 46px rgba(10, 18, 34, 0.42);
+        color: #f8fafc;
+        display: none;
+        flex-direction: column;
+        gap: 9px;
+      }
+      #live-nav-card.visible { display: flex; }
+      .live-nav-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .live-nav-route {
+        font-size: 12px;
+        font-weight: 700;
+        color: #bae6fd;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .live-nav-pct {
+        font-size: 11.5px;
+        font-weight: 800;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(52, 211, 153, 0.22);
+        color: #a7f3d0;
+        border: 1px solid rgba(110, 231, 183, 0.42);
+        flex: 0 0 auto;
+      }
+      .live-nav-step {
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.38;
+        color: #ffffff;
+      }
+      .live-nav-bar {
+        width: 100%;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        overflow: hidden;
+      }
+      .live-nav-fill {
+        width: 0%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 50%, #fde047 100%);
+        transition: width 0.16s linear;
+      }
+      .live-nav-actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .live-nav-btn {
+        padding: 8px 6px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.11);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        color: #f8fafc;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.15s ease, background 0.18s ease;
+      }
+      .live-nav-btn:active { transform: scale(0.95); }
+      .live-nav-btn.primary {
+        background: var(--lg-accent-grad);
+        border-color: rgba(255, 255, 255, 0.36);
+        box-shadow: var(--lg-accent-glow);
+        color: #ffffff;
+      }
+
+      /* Collapsible Liquid Glass Accordions & Developer Pills */
+      .menu-disclaimer {
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.18);
+        font-size: 11px;
+        line-height: 1.55;
+        color: rgba(226, 232, 240, 0.82);
+      }
+      .menu-disclaimer details {
+        margin-bottom: 7px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        overflow: hidden;
+      }
+      .menu-disclaimer summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 9px 11px;
+        color: #f8fafc;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.35px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        user-select: none;
+      }
+      .menu-disclaimer summary::-webkit-details-marker { display: none; }
+      .menu-disclaimer summary .arrow {
+        display: inline-block;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        color: #7dd3fc;
+        font-size: 13px;
+        margin-left: 8px;
+      }
+      .menu-disclaimer details[open] summary .arrow {
+        transform: rotate(90deg);
+      }
+      .menu-disclaimer .details-body {
+        padding: 9px 11px 11px;
+        color: rgba(226, 232, 240, 0.82);
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .menu-disclaimer .details-body p { margin-bottom: 7px; }
+      .menu-disclaimer .details-body p:last-child { margin-bottom: 0; }
+      .dev-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 7px;
+      }
+      .dev-pill {
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.15px;
+      }
+
+      /* Mobile Apple Liquid Glass Touch Controls */
+      @media (max-width: 768px) {
+        #mobile-nav-hud {
+          top: 10px;
+          right: 10px;
+          padding: 5px 7px 5px 10px;
+          gap: 5px;
+          font-size: 11px;
+        }
+        #hud-mode-text { display: none; }
+        #joy-zone {
+          bottom: 24px !important;
+          left: 18px !important;
+          width: 118px !important;
+          height: 118px !important;
+          backdrop-filter: blur(22px) saturate(190%) !important;
+          -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
+          background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.24) 0%, rgba(18, 26, 42, 0.44) 72%) !important;
+          border: 1.5px solid rgba(255, 255, 255, 0.38) !important;
+          box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 14px 32px rgba(10, 18, 34, 0.36) !important;
+        }
+        #joy-knob {
+          width: 48px !important;
+          height: 48px !important;
+          background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.92), rgba(56, 189, 248, 0.85) 55%, rgba(10, 132, 255, 0.92)) !important;
+          border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+          box-shadow: 0 6px 18px rgba(10, 132, 255, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.85) !important;
+        }
+        .mobile-actions {
+          bottom: 24px !important;
+          right: 16px !important;
+          gap: 9px !important;
+        }
+        .mob-btn {
+          width: 78px !important;
+          height: 44px !important;
+          border-radius: 999px !important;
+          backdrop-filter: blur(24px) saturate(195%) !important;
+          -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+          background: var(--lg-sheen), var(--lg-surface-strong) !important;
+          border: 1px solid rgba(255, 255, 255, 0.34) !important;
+          box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 10px 24px rgba(10, 18, 34, 0.34) !important;
+          color: #ffffff !important;
+          letter-spacing: 0.2px;
+          transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+        }
+        .mob-btn:active { transform: scale(0.93); }
+        .mob-btn.active {
+          background: var(--lg-accent-grad) !important;
+          border-color: rgba(255, 255, 255, 0.55) !important;
+          box-shadow: var(--lg-accent-glow) !important;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  const panelEl = drawerWrap?.querySelector('.panel');
+  if (panelEl && !document.getElementById('menu-disclaimer-footer')) {
+    const footer = document.createElement('div');
+    footer.id = 'menu-disclaimer-footer';
+    footer.className = 'menu-disclaimer';
+    footer.innerHTML = `
+      <details>
+        <summary><span>About Developers</span><span class="arrow">▸</span></summary>
+        <div class="details-body">
+          <p><strong>GeoMSRIT</strong> was designed, modeled, and developed by first-year engineering students at M.S. Ramaiah Institute of Technology (MSRIT) for the Innovation and Design Thinking Lab:</p>
+          <div class="dev-pills">
+            <span class="dev-pill">Ahmed</span>
+            <span class="dev-pill">Abdulla</span>
+            <span class="dev-pill">Sai Vareesh</span>
+            <span class="dev-pill">Kaushik</span>
+            <span class="dev-pill">Rahul</span>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>About GeoMSRIT Project</span><span class="arrow">▸</span></summary>
+        <div class="details-body">
+          <p><strong>GeoMSRIT</strong> is a student-built 3D interactive indoor campus map, room-to-room wayfinder, and free-roam exploration web application designed for the <strong>Apex Block (Floor 3 &amp; Floor 4)</strong> at M.S. Ramaiah Institute of Technology (MSRIT), Bengaluru.</p>
+          <p>Created as part of the Innovation and Design Thinking Lab coursework, GeoMSRIT combines custom architectural 3D modeling in Blender, real-time WebGL rendering in Three.js, shortest-path graph routing (Dijkstra's algorithm across corridor and stairwell nodes), and cross-platform PC &amp; mobile controls to help students and visitors visualize indoor routes before walking them in person.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>Prototype &amp; Character Disclaimer</span><span class="arrow">▸</span></summary>
+        <div class="details-body">
+          <p>All playable 3D characters, avatars, rigged models, and guide personas included in GeoMSRIT (including anime-inspired, superhero-inspired, robot, and stylized 3D figures) are included <strong>strictly for academic project development, technical demonstration, and prototype testing purposes only</strong>.</p>
+          <p>This website is a non-commercial student prototype and is not intended for sale, licensing, advertising, or commercial distribution. Placeholder character models may be replaced with original campus mascots in future production releases.</p>
+          <p><strong>Special Note on Roronoa Zoro (The Lost Man):</strong> Zoro is included purely as a comedic Easter egg and <strong>cannot be used for real navigation</strong>—he intentionally wanders toward wrong rooms or stops in front of walls.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>Copyright &amp; Intellectual Property Notice</span><span class="arrow">▸</span></summary>
+        <div class="details-body">
+          <p>All third-party character names, visual likenesses, costumes, logos, and fictional references remain the sole property and registered trademarks of their respective copyright holders and creators, including but not limited to <strong>Eiichiro Oda / Shueisha / Toei Animation</strong> (One Piece: Monkey D. Luffy, Roronoa Zoro), <strong>Marvel Entertainment / The Walt Disney Company</strong> (Iron Man, Thor), and <strong>Daisuke Aizawa / Kadokawa</strong> (The Eminence in Shadow: Cid Kagenou / Shadow).</p>
+          <p>GeoMSRIT is an independent educational student project and is not affiliated with, endorsed by, sponsored by, or officially connected to any of the above intellectual property owners or franchises. If any rights holder requests removal of a prototype asset, it will be taken down promptly.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span>Navigation Accuracy &amp; Safety Notice</span><span class="arrow">▸</span></summary>
+        <div class="details-body">
+          <p>This 3D floor map, room-to-room pathfinder, door signage, and stairwell geometry represent an ongoing academic prototype currently covering <strong>Floor 3</strong> and <strong>Floor 4</strong> of the Apex Block. Floors 1, 2, 5, 6, and 7 are intentionally locked as "Coming Soon" placeholders.</p>
+          <p>Room assignments, corridor access, and lab names may change over time. Always follow official physical campus signage, institutional rules, and emergency exit instructions while navigating inside the building.</p>
+        </div>
+      </details>
+
+      <p style="margin-top:8px;color:rgba(203, 213, 225, 0.72);text-align:center;">© 2026 GeoMSRIT Team (Ahmed, Abdulla, Sai Vareesh, Kaushik, Rahul) • Prototype Build</p>
+    `;
+    panelEl.appendChild(footer);
+  }
+}
+injectEnhancedStylesAndFooter();
+
+// Floating Floor/Mode HUD + Fullscreen Button (Desktop & Mobile)
+let mobileHudEl = document.getElementById('mobile-nav-hud');
+if (!mobileHudEl) {
+  mobileHudEl = document.createElement('div');
+  mobileHudEl.id = 'mobile-nav-hud';
+  mobileHudEl.innerHTML = `
+    <span class="hud-dot"></span>
+    <span id="hud-mode-text">Free Roam</span>
+    <span class="hud-floor" id="hud-floor-text">Floor 3</span>
+    <button type="button" id="hud-mode-switch" title="Switch Mode">🧭 Route</button>
+    <button type="button" id="hud-fullscreen-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">⛶</button>
+  `;
+  document.body.appendChild(mobileHudEl);
+}
+const hudModeText = document.getElementById('hud-mode-text');
+const hudFloorText = document.getElementById('hud-floor-text');
+const hudModeSwitchBtn = document.getElementById('hud-mode-switch');
+const hudFullscreenBtn = document.getElementById('hud-fullscreen-btn');
+
+// Cross-browser Fullscreen helper for Desktop & Mobile
+function getFullscreenElement() {
+  return (
+    document.fullscreenElement ||
+    document.webkitFullscreenElement ||
+    document.mozFullScreenElement ||
+    document.msFullscreenElement ||
+    null
+  );
+}
+
+function updateFullscreenButtonUI() {
+  if (!hudFullscreenBtn) return;
+  const active = Boolean(getFullscreenElement());
+  hudFullscreenBtn.classList.toggle('active', active);
+  hudFullscreenBtn.textContent = active ? '✕' : '⛶';
+  hudFullscreenBtn.title = active ? 'Exit Fullscreen' : 'Enter Fullscreen';
+}
+
+async function toggleAppFullscreen() {
+  const rootEl = document.documentElement;
+  try {
+    if (!getFullscreenElement()) {
+      const req =
+        rootEl.requestFullscreen ||
+        rootEl.webkitRequestFullscreen ||
+        rootEl.mozRequestFullScreen ||
+        rootEl.msRequestFullscreen;
+      if (req) {
+        await req.call(rootEl);
+      } else {
+        if (isMobile) {
+          drawerCollapsed = true;
+          drawerWrap.classList.add('collapsed');
+          drawerToggleBtn.textContent = '▶';
+        }
+        showFloorTransitionToast('Tip: Add to Home Screen for full screen on iOS');
+      }
+    } else {
+      const exit =
+        document.exitFullscreen ||
+        document.webkitExitFullscreen ||
+        document.mozCancelFullScreen ||
+        document.msExitFullscreen;
+      if (exit) await exit.call(document);
+    }
+  } catch (err) {
+    console.warn('[GeoMSRIT] Fullscreen toggle failed:', err);
+    showFloorTransitionToast('Fullscreen blocked by browser');
+  }
+  updateFullscreenButtonUI();
+}
+
+if (hudFullscreenBtn) {
+  hudFullscreenBtn.addEventListener('click', toggleAppFullscreen);
+}
+document.addEventListener('fullscreenchange', () => {
+  updateFullscreenButtonUI();
+  window.dispatchEvent(new Event('resize'));
+});
+document.addEventListener('webkitfullscreenchange', () => {
+  updateFullscreenButtonUI();
+  window.dispatchEvent(new Event('resize'));
+});
+
+// Live Turn-by-Turn Navigation Card for Guided Route (Apple Liquid Glass bottom sheet)
+let liveNavCard = document.getElementById('live-nav-card');
+if (!liveNavCard) {
+  liveNavCard = document.createElement('div');
+  liveNavCard.id = 'live-nav-card';
+  liveNavCard.innerHTML = `
+    <div class="live-nav-top">
+      <div class="live-nav-route" id="live-nav-route">Ready to Navigate</div>
+      <div class="live-nav-pct" id="live-nav-pct">0%</div>
+    </div>
+    <div class="live-nav-step" id="live-nav-step">Choose rooms in the menu and tap Show Path.</div>
+    <div class="live-nav-bar"><div class="live-nav-fill" id="live-nav-fill"></div></div>
+    <div class="live-nav-actions">
+      <button type="button" class="live-nav-btn primary" id="live-nav-pause">❚❚ Pause</button>
+      <button type="button" class="live-nav-btn" id="live-nav-replay">↺ Replay</button>
+      <button type="button" class="live-nav-btn" id="live-nav-cam">3P Cam</button>
+      <button type="button" class="live-nav-btn" id="live-nav-menu">☰ Menu</button>
+    </div>
+  `;
+  document.body.appendChild(liveNavCard);
+}
+const liveNavRouteEl = document.getElementById('live-nav-route');
+const liveNavPctEl = document.getElementById('live-nav-pct');
+const liveNavStepEl = document.getElementById('live-nav-step');
+const liveNavFillEl = document.getElementById('live-nav-fill');
+const liveNavPauseBtn = document.getElementById('live-nav-pause');
+const liveNavReplayBtn = document.getElementById('live-nav-replay');
+const liveNavCamBtn = document.getElementById('live-nav-cam');
+const liveNavMenuBtn = document.getElementById('live-nav-menu');
+
+let lastAnnouncedFloor = '';
+const floorTransitionToast = document.createElement('div');
+floorTransitionToast.style.cssText = `
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 38;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06)), rgba(18, 26, 42, 0.72);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 12px 28px rgba(10, 18, 34, 0.34);
+  color: #f0f9ff;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+`;
+document.body.appendChild(floorTransitionToast);
+let floorToastTimer = null;
+function showFloorTransitionToast(msg) {
+  floorTransitionToast.textContent = msg;
+  floorTransitionToast.style.opacity = '1';
+  floorTransitionToast.style.transform = 'translateX(-50%) translateY(0)';
+  clearTimeout(floorToastTimer);
+  floorToastTimer = setTimeout(() => {
+    floorTransitionToast.style.opacity = '0';
+    floorTransitionToast.style.transform = 'translateX(-50%) translateY(-10px)';
+  }, 1800);
+}
+
 const barrierToast = document.createElement('div');
 barrierToast.style.cssText = `
   position: fixed;
@@ -125,13 +827,15 @@ barrierToast.style.cssText = `
   z-index: 40;
   padding: 10px 18px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.92);
-  border: 1px solid rgba(251, 191, 36, 0.65);
-  color: #fde68a;
-  font-size: 13.5px;
+  background: linear-gradient(145deg, rgba(255,255,255,0.20), rgba(251,191,36,0.12)), rgba(18, 26, 42, 0.72);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgba(253, 224, 71, 0.48);
+  color: #fef08a;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.3px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  letter-spacing: 0.25px;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.42), 0 14px 32px rgba(10, 18, 34, 0.36);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -152,17 +856,17 @@ function showComingSoonToast(msg) {
 
 const spawn5Btn = document.getElementById('spawn-5-btn');
 const spawn6Btn = document.getElementById('spawn-6-btn');
-if (spawn5Btn) spawn5Btn.textContent = 'Level 5 (H501)';
-if (spawn6Btn) spawn6Btn.textContent = 'Level 6 (H601)';
+if (spawn5Btn) spawn5Btn.textContent = 'Floor 3 (H501)';
+if (spawn6Btn) spawn6Btn.textContent = 'Floor 4 (H601)';
 
 const floorButtons = {
   all: document.getElementById('floor-all'),
   5: document.getElementById('floor-5'),
   6: document.getElementById('floor-6')
 };
-if (floorButtons.all) floorButtons.all.textContent = 'All Levels';
-if (floorButtons['5']) floorButtons['5'].textContent = 'Level 5';
-if (floorButtons['6']) floorButtons['6'].textContent = 'Level 6';
+if (floorButtons.all) floorButtons.all.textContent = 'All Floors';
+if (floorButtons['5']) floorButtons['5'].textContent = 'Floor 3';
+if (floorButtons['6']) floorButtons['6'].textContent = 'Floor 4';
 
 let drawerCollapsed = isMobile;
 drawerWrap.classList.toggle('collapsed', drawerCollapsed);
@@ -199,7 +903,8 @@ controls.dampingFactor = 0.06;
 controls.minPolarAngle = 0.18;
 controls.maxPolarAngle = Math.PI - 0.18;
 
-let appMode = 'nav';
+// Default to Free Roam when opening the website
+let appMode = 'roam';
 let navCamMode = '3p';
 let roamCamMode = '3p';
 let selectedChar = 'robot';
@@ -248,8 +953,14 @@ function setCharacterChoice(choice) {
   }
   syncActiveCharacterVisibility();
 
-  if (choice === 'zoro') {
-    speechEl.innerHTML = `Switched to <strong>Roronoa Zoro (The Lost Man)</strong>! (Warning: terrible sense of direction.)`;
+  zoroNoteEl.style.display = choice === 'zoro' ? 'block' : 'none';
+
+  const needsLoad = Boolean(CHARACTER_GLB_CONFIG[choice] && !charRigDataByKey[choice]);
+  if (needsLoad) {
+    speechEl.innerHTML = `Loading 3D animated model for <strong>${getActiveLabel()}</strong>...`;
+    loadCharacterGlb(choice);
+  } else if (choice === 'zoro') {
+    speechEl.innerHTML = `Switched to <strong>Roronoa Zoro (The Lost Man)</strong>! <em>(Fun only — cannot be used for real navigation.)</em>`;
   } else if (choice === 'shadow') {
     speechEl.innerHTML = `Switched to <strong>Shadow (Cid Kagenou)</strong>! <em>"I am Atomic..."</em>`;
   } else {
@@ -269,6 +980,9 @@ function setNavCamMode(mode) {
   navCam3pBtn.classList.toggle('active', mode === '3p');
   navCam1pBtn.classList.toggle('active', mode === '1p');
   controls.enabled = appMode === 'nav' && mode === 'free';
+  if (liveNavCamBtn) {
+    liveNavCamBtn.textContent = mode === '3p' ? '3P Cam' : (mode === '1p' ? '1P Cam' : 'Free Cam');
+  }
   syncActiveCharacterVisibility();
 }
 
@@ -1577,68 +2291,140 @@ for (const av of Object.values(avatarsByKey)) {
   scene.add(av);
 }
 
-// Replace Shadow with rigged ./Shadow.glb (with Idle, Walk, Sprint, Jump clips)
-let shadowRigData = null;
-const shadowGltfLoader = new GLTFLoader();
+// Lazy-load rigged animated .glb characters from ./characters/ (supports Draco + Meshopt)
+const charRigDataByKey = {};
+const charLoadPromises = {};
 
-(async () => {
-  try {
-    const gltf = await shadowGltfLoader.loadAsync(SHADOW_GLB_FILE);
-    const glbModel = gltf.scene;
-    const prevShadow = avatarsByKey.shadow;
-    const ring = prevShadow.userData?.ring || createFloorRing(0.5 * 1.72, 0.7 * 1.72, 0xa855f7);
+const charDracoLoader = new DRACOLoader();
+charDracoLoader.setDecoderPath('https://unpkg.com/three@0.169.0/examples/jsm/libs/draco/');
+const charGltfLoader = new GLTFLoader();
+charGltfLoader.setDRACOLoader(charDracoLoader);
 
-    glbModel.traverse((child) => {
-      if (child.isMesh) {
-        child.castShadow = !isMobile;
-        child.receiveShadow = !isMobile;
-      }
-    });
-
-    const box = new THREE.Box3().setFromObject(glbModel);
-    const height = Math.max(box.max.y - box.min.y, 0.001);
-    glbModel.scale.setScalar(2.65 / height);
-    glbModel.updateMatrixWorld(true);
-    const scaledBox = new THREE.Box3().setFromObject(glbModel);
-    glbModel.position.y -= scaledBox.min.y;
-
-    const shadowRoot = new THREE.Group();
-    shadowRoot.add(glbModel);
-    if (ring.parent) ring.parent.remove(ring);
-    shadowRoot.add(ring);
-
-    const mixer = new THREE.AnimationMixer(glbModel);
-    const actions = {};
-    for (const clip of gltf.animations) {
-      actions[clip.name] = mixer.clipAction(clip);
-    }
-
-    const initialAction = actions.Idle || Object.values(actions)[0] || null;
-    if (initialAction) {
-      initialAction.reset().setEffectiveWeight(1).play();
-    }
-
-    shadowRoot.position.copy(prevShadow.position);
-    shadowRoot.rotation.copy(prevShadow.rotation);
-    shadowRoot.visible = prevShadow.visible;
-    shadowRoot.userData = {
-      ring,
-      eyeHeight: 2.55,
-      isGlbShadow: true
-    };
-
-    scene.remove(prevShadow);
-    scene.add(shadowRoot);
-    avatarsByKey.shadow = shadowRoot;
-    shadowRigData = { mixer, actions, activeAction: initialAction };
-    syncActiveCharacterVisibility();
-  } catch (err) {
-    console.warn('[GeoMSRIT] Falling back to procedural Shadow rig:', err);
+let meshoptInitPromise = null;
+function ensureMeshoptDecoder() {
+  if (!meshoptInitPromise) {
+    meshoptInitPromise = import('three/addons/libs/meshopt_decoder.module.js')
+      .then((mod) => {
+        if (mod && mod.MeshoptDecoder) {
+          charGltfLoader.setMeshoptDecoder(mod.MeshoptDecoder);
+        }
+      })
+      .catch(() => {});
   }
-})();
+  return meshoptInitPromise;
+}
+
+function findClipAction(actions, keywords) {
+  const entries = Object.entries(actions);
+  for (const kw of keywords) {
+    const exact = entries.find(([name]) => name.toLowerCase() === kw);
+    if (exact) return exact[1];
+  }
+  for (const kw of keywords) {
+    const partial = entries.find(([name]) => name.toLowerCase().includes(kw));
+    if (partial) return partial[1];
+  }
+  return null;
+}
+
+function loadCharacterGlb(key) {
+  const cfg = CHARACTER_GLB_CONFIG[key];
+  if (!cfg) return Promise.resolve(null);
+  if (charRigDataByKey[key]) return Promise.resolve(charRigDataByKey[key]);
+  if (charLoadPromises[key]) return charLoadPromises[key];
+
+  charLoadPromises[key] = (async () => {
+    try {
+      await ensureMeshoptDecoder();
+      const gltf = await charGltfLoader.loadAsync(cfg.file);
+      const glbModel = gltf.scene;
+      const prevAvatar = avatarsByKey[key];
+      const meta = getCharMeta(key);
+      const ring = prevAvatar?.userData?.ring || createFloorRing(0.86, 1.2, meta.ringColor);
+
+      glbModel.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = !isMobile;
+          child.receiveShadow = !isMobile;
+        }
+      });
+
+      const box = new THREE.Box3().setFromObject(glbModel);
+      const rawH = Math.max(box.max.y - box.min.y, 0.001);
+      glbModel.scale.setScalar(cfg.height / rawH);
+      glbModel.updateMatrixWorld(true);
+      const scaledBox = new THREE.Box3().setFromObject(glbModel);
+      glbModel.position.y -= scaledBox.min.y;
+      glbModel.rotation.y = cfg.rotY || 0;
+
+      const charRoot = new THREE.Group();
+      charRoot.add(glbModel);
+      if (ring.parent) ring.parent.remove(ring);
+      charRoot.add(ring);
+
+      const mixer = new THREE.AnimationMixer(glbModel);
+      const rawActions = {};
+      for (const clip of gltf.animations) {
+        rawActions[clip.name] = mixer.clipAction(clip);
+      }
+
+      console.log(`[GeoMSRIT] Loaded ${key} (${cfg.file}) clips:`, Object.keys(rawActions));
+
+      const mapped = {
+        idle:   findClipAction(rawActions, ['idle', 'stand', 'breath']) || Object.values(rawActions)[0] || null,
+        walk:   findClipAction(rawActions, ['walk', 'walking']) || null,
+        sprint: findClipAction(rawActions, ['sprint', 'run', 'running', 'jog']) || null,
+        jump:   findClipAction(rawActions, ['jump', 'jumping', 'hop']) || null
+      };
+
+      if (mapped.idle) {
+        mapped.idle.reset().setEffectiveWeight(1).play();
+      }
+
+      if (prevAvatar) {
+        charRoot.position.copy(prevAvatar.position);
+        charRoot.rotation.copy(prevAvatar.rotation);
+        charRoot.visible = prevAvatar.visible;
+        scene.remove(prevAvatar);
+      }
+
+      charRoot.userData = {
+        ring,
+        eyeHeight: cfg.eyeHeight,
+        glbKey: key
+      };
+
+      scene.add(charRoot);
+      avatarsByKey[key] = charRoot;
+      charRigDataByKey[key] = { mixer, mapped, activeAction: mapped.idle };
+      syncActiveCharacterVisibility();
+
+      if (selectedChar === key) {
+        if (key === 'zoro') {
+          speechEl.innerHTML = `Switched to <strong>Roronoa Zoro (The Lost Man)</strong>! <em>(Fun only — cannot be used for real navigation.)</em>`;
+        } else if (key === 'shadow') {
+          speechEl.innerHTML = `Switched to <strong>Shadow (Cid Kagenou)</strong>! <em>"I am Atomic..."</em>`;
+        } else {
+          speechEl.innerHTML = `Switched to <strong>${getActiveLabel()}</strong>!`;
+        }
+      }
+
+      return charRigDataByKey[key];
+    } catch (err) {
+      console.warn(`[GeoMSRIT] Could not load ${cfg.file}, keeping procedural fallback for ${key}:`, err);
+      delete charLoadPromises[key];
+      if (selectedChar === key) {
+        speechEl.innerHTML = `Switched to <strong>${getActiveLabel()}</strong>!`;
+      }
+      return null;
+    }
+  })();
+
+  return charLoadPromises[key];
+}
 
 function createDoorSignSprite(roomCode) {
-  const subtitle = ROOM_TITLES[roomCode] || (roomCode.startsWith('AB6') ? 'Level 6 Room' : 'Level 5 Room');
+  const subtitle = ROOM_TITLES[roomCode] || (roomCode.startsWith('AB6') ? 'Floor 4 Room' : 'Floor 3 Room');
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 176;
@@ -1715,9 +2501,33 @@ const roamState = {
   velY: 0,
   yaw: 0,
   pitch: 0.0,
-  grounded: true
+  grounded: true,
+  reverseHoldTime: 0,
+  moveHoldTime: 0,
+  manualLookCooldown: 0,
+  reverseLatch: {
+    active: false,
+    basisYaw: 0
+  }
 };
 const raycaster = new THREE.Raycaster();
+
+const camConfig = {
+  mobileDistanceWalk: 5.2,
+  mobileDistanceSprint: 5.9,
+  mobileShoulderRight: 0.36,
+  desktopDistance: 5.6,
+  autoAlignDelayDesktopMove: 1.5,
+  autoAlignDelayDesktopReverse: 2.0,
+  autoAlignDelayMobileMove: 0.08,
+  autoAlignDelayMobileReverse: 0.85,
+  initialized: false
+};
+
+// Visual navigation polish: animated glowing path orbs & pulsing destination beacon
+let routePulseOrbs = [];
+let destBeaconRing = null;
+let navSmoothCamY = null;
 
 const joyInput = { x: 0, y: 0, active: false, touchId: null };
 const lookTouch = { active: false, touchId: null, lastX: 0, lastY: 0 };
@@ -1731,6 +2541,18 @@ mobSprintBtn.addEventListener('click', () => {
 mobViewBtn.addEventListener('click', () => {
   setRoamCamMode(roamCamMode === '3p' ? '1p' : '3p');
 });
+
+if (mobJumpBtn) {
+  const triggerJump = (e) => {
+    e.preventDefault();
+    if (appMode === 'roam' && roamState.grounded) {
+      roamState.velY = 7.8;
+      roamState.grounded = false;
+    }
+  };
+  mobJumpBtn.addEventListener('touchstart', triggerJump, { passive: false });
+  mobJumpBtn.addEventListener('click', triggerJump);
+}
 
 joyZone.addEventListener('touchstart', (e) => {
   e.preventDefault();
@@ -1805,8 +2627,9 @@ renderer.domElement.addEventListener('touchmove', (e) => {
         const dy = t.clientY - lookTouch.lastY;
         lookTouch.lastX = t.clientX;
         lookTouch.lastY = t.clientY;
-        roamState.yaw -= dx * 0.0055;
-        roamState.pitch = THREE.MathUtils.clamp(roamState.pitch + dy * 0.0045, -1.15, 1.15);
+        roamState.yaw -= dx * 0.0058;
+        roamState.pitch = THREE.MathUtils.clamp(roamState.pitch + dy * 0.0042, -0.65, 0.85);
+        roamState.manualLookCooldown = 0.7;
       }
     }
   } else if (appMode === 'nav' && navCamMode !== 'free' && navDrag.active) {
@@ -2260,8 +3083,14 @@ function spawnPlayerAtFloorFront(floorKey) {
   roamState.pos.set(spawn.x, spawn.y + 0.25, spawn.z);
   roamState.lastSafePos.copy(roamState.pos);
   roamState.velY = 0;
-  roamState.pitch = 0.0;
+  roamState.pitch = 0.06;
+  roamState.reverseHoldTime = 0;
+  roamState.moveHoldTime = 0;
+  roamState.manualLookCooldown = 0;
+  roamState.reverseLatch.active = false;
+  roamState.reverseLatch.basisYaw = 0;
   roamState.grounded = true;
+  camConfig.initialized = false;
 
   if (lookTarget) {
     const dx = lookTarget.x - spawn.x;
@@ -2275,7 +3104,10 @@ function spawnPlayerAtFloorFront(floorKey) {
   syncActiveCharacterVisibility();
 
   applyFloorAndGhostState(currentFloorMode, null, true);
-  const label = floorKey === '6' ? 'Level 6 (H601)' : 'Level 5 (H501)';
+  const floorName = floorKey === '6' ? 'Floor 4' : 'Floor 3';
+  lastAnnouncedFloor = floorName;
+  if (hudFloorText) hudFloorText.textContent = floorName;
+  const label = floorKey === '6' ? 'Floor 4 (H601)' : 'Floor 3 (H501)';
   speechEl.innerHTML = `Spawned inside <strong>${label}</strong> as <strong>${getActiveLabel()}</strong>.`;
   progressEl.textContent = 'Free Roam';
 }
@@ -2291,6 +3123,9 @@ function setAppMode(mode) {
   camLabelEl.classList.toggle('hidden', isRoam);
   camPresetsEl.classList.toggle('hidden', isRoam);
   modeBadgeEl.textContent = isRoam ? 'Free Roam' : 'Wayfinder';
+  if (hudModeText) hudModeText.textContent = isRoam ? 'Free Roam' : 'Guided Route';
+  if (hudModeSwitchBtn) hudModeSwitchBtn.textContent = isRoam ? '🧭 Route' : '🚶 Roam';
+  if (liveNavCard) liveNavCard.classList.toggle('visible', !isRoam && activeRoutePoints.length > 0);
 
   mobileControlsEl.classList.toggle('hidden', !(isRoam && ('ontouchstart' in window || isMobile)));
 
@@ -2309,7 +3144,7 @@ function setAppMode(mode) {
       drawerWrap.classList.add('collapsed');
       drawerToggleBtn.textContent = '▶';
     }
-    outputEl.innerHTML = `<div class="meta">Free Roam Active</div>Walk directly up stairs between Levels 5 &amp; 6.`;
+    outputEl.innerHTML = `<div class="meta">Free Roam Active</div>Walk directly up stairs between Floor 3 &amp; Floor 4. Press <strong>Jump</strong> / <strong>Space</strong> to hop.`;
   } else {
     pathGroup.visible = true;
     setNavCamMode(navCamMode);
@@ -2327,6 +3162,38 @@ function setAppMode(mode) {
 modeNavBtn.addEventListener('click', () => setAppMode('nav'));
 modeRoamBtn.addEventListener('click', () => setAppMode('roam'));
 
+if (hudModeSwitchBtn) {
+  hudModeSwitchBtn.addEventListener('click', () => {
+    const nextMode = appMode === 'roam' ? 'nav' : 'roam';
+    setAppMode(nextMode);
+    if (nextMode === 'nav' && activeRoutePoints.length === 0 && isMobile) {
+      drawerCollapsed = false;
+      drawerWrap.classList.remove('collapsed');
+      drawerToggleBtn.textContent = '◀';
+    }
+  });
+}
+
+if (liveNavPauseBtn) {
+  liveNavPauseBtn.addEventListener('click', () => pauseBtn.click());
+}
+if (liveNavReplayBtn) {
+  liveNavReplayBtn.addEventListener('click', () => replayBtn.click());
+}
+if (liveNavCamBtn) {
+  liveNavCamBtn.addEventListener('click', () => {
+    const next = navCamMode === '3p' ? '1p' : (navCamMode === '1p' ? 'free' : '3p');
+    setNavCamMode(next);
+  });
+}
+if (liveNavMenuBtn) {
+  liveNavMenuBtn.addEventListener('click', () => {
+    drawerCollapsed = !drawerCollapsed;
+    drawerWrap.classList.toggle('collapsed', drawerCollapsed);
+    drawerToggleBtn.textContent = drawerCollapsed ? '▶' : '◀';
+  });
+}
+
 if (spawn5Btn) spawn5Btn.addEventListener('click', () => spawnPlayerAtFloorFront('5'));
 if (spawn6Btn) spawn6Btn.addEventListener('click', () => spawnPlayerAtFloorFront('6'));
 
@@ -2340,6 +3207,7 @@ window.addEventListener('mousemove', (e) => {
   if (appMode === 'roam' && document.pointerLockElement === renderer.domElement) {
     roamState.yaw -= e.movementX * 0.0024;
     roamState.pitch = THREE.MathUtils.clamp(roamState.pitch + e.movementY * 0.0022, -1.15, 1.15);
+    roamState.manualLookCooldown = 1.6;
   } else if (appMode === 'nav' && navCamMode !== 'free' && navDrag.active) {
     const dx = e.clientX - navDrag.lastX;
     const dy = e.clientY - navDrag.lastY;
@@ -2442,9 +3310,11 @@ loader.load(
 
     buildCourtyardGarden(modelCenter, groundY);
     buildDoorSigns();
-    setInsideStartView();
 
-    outputEl.innerHTML = `<div class="meta">Apex Block Ready (Levels 5 &amp; 6)</div>Select rooms for guided directions or switch to <strong>Free Roam Walk</strong>.`;
+    // Start directly on Free Roam when the website opens
+    setAppMode('roam');
+
+    outputEl.innerHTML = `<div class="meta">Apex Block Ready — Free Roam</div>Walk around Floor 3 &amp; Floor 4 or switch to <strong>Guided Route</strong> in the menu.`;
   },
   undefined,
   (err) => {
@@ -2529,7 +3399,7 @@ function buildHumanDirections(route, start, end) {
     return [{ text: `You are already at <strong>${getShortRoomName(start)}</strong>.`, point: worldNodes[start] }];
   }
 
-  const getLevel = (n) => (n.includes('6') ? 'Level 6' : 'Level 5');
+  const getLevel = (n) => (n.includes('6') ? 'Floor 4' : 'Floor 3');
   const steps = [{
     text: `Step out of <strong>${getShortRoomName(start)}</strong> onto ${getLevel(start)}.`,
     point: worldNodes[start]
@@ -2599,6 +3469,19 @@ function renderPath(route, start, end, customPoints = null) {
     activeCurveLength = 1;
   }
 
+  routePulseOrbs = [];
+  if (activeCurve && activeRoutePoints.length >= 2) {
+    const orbCount = Math.min(18, Math.max(5, Math.floor(activeCurveLength / 24)));
+    const orbGeo = new THREE.SphereGeometry(0.46, 12, 12);
+    const orbMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    for (let i = 0; i < orbCount; i++) {
+      const orb = new THREE.Mesh(orbGeo, orbMat);
+      orb.userData.phase = i / orbCount;
+      pathGroup.add(orb);
+      routePulseOrbs.push(orb);
+    }
+  }
+
   const pinGeo = new THREE.SphereGeometry(1.0, 20, 20);
   const startPin = new THREE.Mesh(pinGeo, new THREE.MeshBasicMaterial({ color: 0x22c55e }));
   const endPin = new THREE.Mesh(pinGeo, new THREE.MeshBasicMaterial({ color: 0xef4444 }));
@@ -2607,15 +3490,46 @@ function renderPath(route, start, end, customPoints = null) {
   endPin.position.copy(activeRoutePoints[activeRoutePoints.length - 1]);
   pathGroup.add(startPin, endPin);
 
+  // Pulsing beacon ring around destination for clearer visual guidance on phone
+  const beaconGeo = new THREE.RingGeometry(1.1, 1.75, 32);
+  const beaconMat = new THREE.MeshBasicMaterial({
+    color: 0xf43f5e,
+    transparent: true,
+    opacity: 0.78,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  destBeaconRing = new THREE.Mesh(beaconGeo, beaconMat);
+  destBeaconRing.rotation.x = -Math.PI / 2;
+  destBeaconRing.position.set(
+    activeRoutePoints[activeRoutePoints.length - 1].x,
+    activeRoutePoints[activeRoutePoints.length - 1].y + 0.12,
+    activeRoutePoints[activeRoutePoints.length - 1].z
+  );
+  pathGroup.add(destBeaconRing);
+
   walkDistance = 0;
+  navSmoothCamY = null;
   isPaused = false;
   pauseBtn.textContent = '❚❚';
+  if (liveNavPauseBtn) liveNavPauseBtn.textContent = '❚❚ Pause';
 
   const startPos = activeRoutePoints[0];
   const avatar = getActiveAvatar();
   avatar.position.copy(startPos);
   setNavCamMode('3p');
   syncActiveCharacterVisibility();
+
+  if (liveNavCard) {
+    liveNavCard.classList.toggle('visible', appMode === 'nav');
+    if (liveNavRouteEl) {
+      liveNavRouteEl.textContent = selectedChar === 'zoro'
+        ? `${getShortRoomName(start)} → ??? (Zoro)`
+        : `${getShortRoomName(start)} → ${getShortRoomName(end)}`;
+    }
+    if (liveNavPctEl) liveNavPctEl.textContent = '0%';
+    if (liveNavFillEl) liveNavFillEl.style.width = '0%';
+  }
 
   if (isMobile) {
     drawerCollapsed = true;
@@ -2661,7 +3575,7 @@ function triggerRoute() {
     }
 
     outputEl.innerHTML = `
-      <div class="meta">${getShortRoomName(start)} → ??? (Zoro — The Lost Man)</div>
+      <div class="meta">${getShortRoomName(start)} → ??? (Zoro — Fun Only)</div>
       <ol class="step-list">
         ${stepAnchors.map((s, idx) => `<li class="step-item" data-step="${idx}">${s.text}</li>`).join('')}
       </ol>
@@ -2716,6 +3630,7 @@ swapBtn.addEventListener('click', () => {
 pauseBtn.addEventListener('click', () => {
   isPaused = !isPaused;
   pauseBtn.textContent = isPaused ? '▶' : '❚❚';
+  if (liveNavPauseBtn) liveNavPauseBtn.textContent = isPaused ? '▶ Play' : '❚❚ Pause';
 });
 
 replayBtn.addEventListener('click', () => {
@@ -2725,8 +3640,10 @@ replayBtn.addEventListener('click', () => {
     return;
   }
   walkDistance = 0;
+  navSmoothCamY = null;
   isPaused = false;
   pauseBtn.textContent = '❚❚';
+  if (liveNavPauseBtn) liveNavPauseBtn.textContent = '❚❚ Pause';
   const avatar = getActiveAvatar();
   avatar.position.copy(activeRoutePoints[0]);
   syncActiveCharacterVisibility();
@@ -2785,8 +3702,15 @@ window.addEventListener('keydown', (e) => {
     }
   }
 
+  if (key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+      toggleAppFullscreen();
+    }
+  }
+
   if (appMode === 'roam' && e.code === 'Space' && roamState.grounded) {
-    roamState.velY = 7.5;
+    roamState.velY = 7.8;
     roamState.grounded = false;
   }
 });
@@ -2799,25 +3723,32 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-function animateLimbs(group, isMoving, elapsed, speedMult = 1, dt = 0.016, stateHint = {}) {
-  if (group.userData?.isGlbShadow && shadowRigData) {
-    const { mixer, actions } = shadowRigData;
-    let desiredName = 'Idle';
-    if (stateHint.jumping && actions.Jump) desiredName = 'Jump';
-    else if (isMoving && stateHint.sprinting && actions.Sprint) desiredName = 'Sprint';
-    else if (isMoving && actions.Walk) desiredName = 'Walk';
-    else if (actions.Idle) desiredName = 'Idle';
+function shortestAngleDiff(current, target) {
+  let diff = (target - current + Math.PI) % (Math.PI * 2);
+  if (diff < 0) diff += Math.PI * 2;
+  return diff - Math.PI;
+}
 
-    const next = actions[desiredName];
-    if (next && next !== shadowRigData.activeAction) {
+function animateLimbs(group, isMoving, elapsed, speedMult = 1, dt = 0.016, stateHint = {}) {
+  const glbKey = group.userData?.glbKey;
+  const rigData = glbKey ? charRigDataByKey[glbKey] : null;
+  if (rigData) {
+    const { mixer, mapped } = rigData;
+    let next = mapped.idle;
+    if (stateHint.jumping && mapped.jump) next = mapped.jump;
+    else if (isMoving && stateHint.sprinting && mapped.sprint) next = mapped.sprint;
+    else if (isMoving && mapped.walk) next = mapped.walk;
+    else if (isMoving && mapped.sprint) next = mapped.sprint;
+
+    if (next && next !== rigData.activeAction) {
       next.reset().setEffectiveTimeScale(speedMult).setEffectiveWeight(1).play();
-      if (shadowRigData.activeAction) {
-        next.crossFadeFrom(shadowRigData.activeAction, 0.14, true);
+      if (rigData.activeAction) {
+        next.crossFadeFrom(rigData.activeAction, 0.14, true);
       }
-      shadowRigData.activeAction = next;
+      rigData.activeAction = next;
     }
-    if (shadowRigData.activeAction) {
-      shadowRigData.activeAction.setEffectiveTimeScale(isMoving ? speedMult : 1);
+    if (rigData.activeAction) {
+      rigData.activeAction.setEffectiveTimeScale(isMoving ? speedMult : 1);
     }
     mixer.update(dt);
     return;
@@ -2872,20 +3803,46 @@ function updateFreeRoam(dt, elapsed) {
 
   const avatar = getActiveAvatar();
   const turnSpeed = 1.9;
-  if (keysPressed.has('q')) roamState.yaw += turnSpeed * dt;
-  if (keysPressed.has('e')) roamState.yaw -= turnSpeed * dt;
+  if (keysPressed.has('q')) {
+    roamState.yaw += turnSpeed * dt;
+    roamState.manualLookCooldown = 1.2;
+  }
+  if (keysPressed.has('e')) {
+    roamState.yaw -= turnSpeed * dt;
+    roamState.manualLookCooldown = 1.2;
+  }
 
-  const forward = new THREE.Vector3(-Math.sin(roamState.yaw), 0, -Math.cos(roamState.yaw));
-  const right = new THREE.Vector3(Math.cos(roamState.yaw), 0, -Math.sin(roamState.yaw));
+  roamState.manualLookCooldown = Math.max(0, roamState.manualLookCooldown - dt);
+
+  // Compute raw directional input first so backward movement can latch its world heading
+  let rawFwd = 0;
+  let rawRight = 0;
+  if (keysPressed.has('w') || keysPressed.has('arrowup')) rawFwd += 1;
+  if (keysPressed.has('s') || keysPressed.has('arrowdown')) rawFwd -= 1;
+  if (keysPressed.has('d') || keysPressed.has('arrowright')) rawRight += 1;
+  if (keysPressed.has('a') || keysPressed.has('arrowleft')) rawRight -= 1;
+  if (Math.abs(joyInput.y) > 0.08) rawFwd += joyInput.y;
+  if (Math.abs(joyInput.x) > 0.08) rawRight += joyInput.x;
+
+  // Latch movement basis yaw while holding backward so the camera auto-swing NEVER drags
+  // the character in circles (breaks the 180-degree camera-vs-movement feedback loop)
+  const isInputReversing = rawFwd < -0.25;
+  if (isInputReversing && roamCamMode !== '1p') {
+    if (!roamState.reverseLatch.active) {
+      roamState.reverseLatch.active = true;
+      roamState.reverseLatch.basisYaw = roamState.yaw;
+    }
+  } else {
+    roamState.reverseLatch.active = false;
+  }
+
+  const moveBasisYaw = roamState.reverseLatch.active ? roamState.reverseLatch.basisYaw : roamState.yaw;
+  const forward = new THREE.Vector3(-Math.sin(moveBasisYaw), 0, -Math.cos(moveBasisYaw));
+  const right = new THREE.Vector3(Math.cos(moveBasisYaw), 0, -Math.sin(moveBasisYaw));
 
   const move = new THREE.Vector3();
-  if (keysPressed.has('w') || keysPressed.has('arrowup')) move.add(forward);
-  if (keysPressed.has('s') || keysPressed.has('arrowdown')) move.sub(forward);
-  if (keysPressed.has('d') || keysPressed.has('arrowright')) move.add(right);
-  if (keysPressed.has('a') || keysPressed.has('arrowleft')) move.sub(right);
-
-  if (Math.abs(joyInput.y) > 0.08) move.addScaledVector(forward, joyInput.y);
-  if (Math.abs(joyInput.x) > 0.08) move.addScaledVector(right, joyInput.x);
+  if (Math.abs(rawFwd) > 0.001) move.addScaledVector(forward, rawFwd);
+  if (Math.abs(rawRight) > 0.001) move.addScaledVector(right, rawRight);
 
   const isMoving = move.lengthSq() > 0.001;
   const isSprinting = keysPressed.has('shift') || mobileSprint;
@@ -2939,11 +3896,7 @@ function updateFreeRoam(dt, elapsed) {
         showComingSoonToast('Coming Soon — Floors 5, 6 & 7 are locked');
       } else if (onStairs && bestAhead === null) {
         blocked = true;
-        if (roamState.pos.y < 6.0) {
-          showComingSoonToast('Coming Soon — Floors 1 & 2 are locked');
-        } else {
-          showComingSoonToast('Coming Soon — Floors 5, 6 & 7 are locked');
-        }
+        showComingSoonToast(roamState.pos.y < 6.0 ? 'Coming Soon — Floors 1 & 2 are locked' : 'Coming Soon — Floors 5, 6 & 7 are locked');
       } else if (!onStairs && (bestAhead === null || roamState.pos.y - bestAhead > 2.8)) {
         blocked = true;
       }
@@ -2954,9 +3907,49 @@ function updateFreeRoam(dt, elapsed) {
       roamState.pos.z = stepZ;
     }
 
-    avatar.rotation.y = Math.atan2(move.x, move.z);
-  } else if (roamCamMode === '1p') {
-    avatar.rotation.y = roamState.yaw + Math.PI;
+    // Smoothly turn character toward travel direction
+    const avatarTargetYaw = Math.atan2(move.x, move.z);
+    avatar.rotation.y += shortestAngleDiff(avatar.rotation.y, avatarTargetYaw) * Math.min(1, dt * 15);
+
+    // Camera alignment to movement (non-inverted, zero-circling):
+    // Because reverse movement uses latched moveBasisYaw, desiredCamYaw stays rock-steady
+    // while roamState.yaw swings cleanly behind the character and stops!
+    const desiredCamYaw = Math.atan2(-move.x, -move.z);
+
+    if (isInputReversing) {
+      roamState.reverseHoldTime += dt;
+      roamState.moveHoldTime = 0;
+    } else {
+      roamState.moveHoldTime += dt;
+      roamState.reverseHoldTime = 0;
+    }
+
+    if (roamCamMode !== '1p' && roamState.manualLookCooldown <= 0) {
+      if (isMobile) {
+        // Mobile: GTA Vice City back-camera behavior with fast, smooth lock-in
+        if (isInputReversing && roamState.reverseHoldTime >= camConfig.autoAlignDelayMobileReverse) {
+          roamState.yaw += shortestAngleDiff(roamState.yaw, desiredCamYaw) * Math.min(1, dt * 4.4);
+        } else if (!isInputReversing && roamState.moveHoldTime >= camConfig.autoAlignDelayMobileMove) {
+          const turnGain = rawFwd > 0.2 ? 5.2 : 2.8;
+          roamState.yaw += shortestAngleDiff(roamState.yaw, desiredCamYaw) * Math.min(1, dt * turnGain);
+        }
+      } else {
+        // Desktop: keep original manual feel; only gently swing behind on latched reverse or forward-diagonal travel
+        // (avoids circling when holding pure A/D strafe or S backward)
+        if (isInputReversing && roamState.reverseHoldTime >= camConfig.autoAlignDelayDesktopReverse) {
+          roamState.yaw += shortestAngleDiff(roamState.yaw, desiredCamYaw) * Math.min(1, dt * 2.6);
+        } else if (rawFwd > 0.15 && Math.abs(rawRight) > 0.15 && roamState.moveHoldTime >= camConfig.autoAlignDelayDesktopMove) {
+          roamState.yaw += shortestAngleDiff(roamState.yaw, desiredCamYaw) * Math.min(1, dt * 1.4);
+        }
+      }
+    }
+  } else {
+    roamState.moveHoldTime = 0;
+    roamState.reverseHoldTime = 0;
+    roamState.reverseLatch.active = false;
+    if (roamCamMode === '1p') {
+      avatar.rotation.y = roamState.yaw + Math.PI;
+    }
   }
 
   roamState.velY -= 24 * dt;
@@ -3009,6 +4002,19 @@ function updateFreeRoam(dt, elapsed) {
     roamState.grounded = true;
   }
 
+  // Update floating HUD floor badge & subtle transition indicator
+  if (hudFloorText) {
+    const floorSplitY = modelCenter.y + modelSize.y * 0.08;
+    const currentFlr = roamState.pos.y >= floorSplitY ? 'Floor 4' : 'Floor 3';
+    if (hudFloorText.textContent !== currentFlr) {
+      hudFloorText.textContent = currentFlr;
+      if (lastAnnouncedFloor && lastAnnouncedFloor !== currentFlr) {
+        showFloorTransitionToast(`Now on ${currentFlr}`);
+      }
+      lastAnnouncedFloor = currentFlr;
+    }
+  }
+
   avatar.position.copy(roamState.pos);
   syncActiveCharacterVisibility();
   animateLimbs(avatar, isMoving, elapsed, isSprinting ? 1.5 : 1.0, dt, {
@@ -3027,8 +4033,47 @@ function updateFreeRoam(dt, elapsed) {
       -Math.cos(roamState.yaw) * Math.cos(roamState.pitch)
     ).normalize();
     camera.lookAt(eyePos.clone().add(lookDir));
+    return;
+  }
+
+  if (isMobile) {
+    // Mobile: GTA Vice City back-camera framing (slightly elevated, subtle shoulder bias, speed pull-back)
+    const clampedPitch = THREE.MathUtils.clamp(roamState.pitch, -0.5, 0.85);
+    const camBackDir = new THREE.Vector3(
+      Math.sin(roamState.yaw) * Math.cos(clampedPitch),
+      Math.sin(clampedPitch) + 0.14,
+      Math.cos(roamState.yaw) * Math.cos(clampedPitch)
+    ).normalize();
+
+    const rightVec = new THREE.Vector3(Math.cos(roamState.yaw), 0, -Math.sin(roamState.yaw));
+    const shoulderPivot = new THREE.Vector3(roamState.pos.x, roamState.pos.y + eyeHeight * 0.94, roamState.pos.z)
+      .addScaledVector(rightVec, camConfig.mobileShoulderRight);
+
+    const desiredDist = isSprinting && isMoving ? camConfig.mobileDistanceSprint : camConfig.mobileDistanceWalk;
+    raycaster.set(eyePos, camBackDir);
+    const wallHits = raycaster.intersectObjects(buildingMeshes, false);
+    let safeDist = desiredDist;
+    if (wallHits.length > 0 && wallHits[0].distance < desiredDist) {
+      safeDist = Math.max(1.2, wallHits[0].distance - 0.45);
+    }
+
+    const desiredCamPos = shoulderPivot.clone().addScaledVector(camBackDir, safeDist);
+    if (!camConfig.initialized) {
+      camera.position.copy(desiredCamPos);
+      camConfig.initialized = true;
+    } else {
+      camera.position.lerp(desiredCamPos, 0.28);
+    }
+
+    const aheadPoint = new THREE.Vector3(
+      roamState.pos.x - Math.sin(roamState.yaw) * 11.0,
+      roamState.pos.y + eyeHeight * 0.92 - Math.sin(clampedPitch) * 4.5,
+      roamState.pos.z - Math.cos(roamState.yaw) * 11.0
+    );
+    camera.lookAt(aheadPoint);
   } else {
-    const desiredDist = isMobile ? 5.2 : 5.6;
+    // Desktop: exact original third-person camera framing (non-inverted)
+    const desiredDist = camConfig.desktopDistance;
     const clampedPitch = THREE.MathUtils.clamp(roamState.pitch, -0.85, 0.85);
     const camBackDir = new THREE.Vector3(
       Math.sin(roamState.yaw) * Math.cos(clampedPitch),
@@ -3044,7 +4089,12 @@ function updateFreeRoam(dt, elapsed) {
     }
 
     const desiredCamPos = eyePos.clone().addScaledVector(camBackDir, safeDist);
-    camera.position.lerp(desiredCamPos, 0.25);
+    if (!camConfig.initialized) {
+      camera.position.copy(desiredCamPos);
+      camConfig.initialized = true;
+    } else {
+      camera.position.lerp(desiredCamPos, 0.25);
+    }
 
     const aheadPoint = new THREE.Vector3(
       roamState.pos.x - Math.sin(roamState.yaw) * 14.0,
@@ -3078,6 +4128,23 @@ function animate() {
     const u = Math.min(1, walkDistance / activeCurveLength);
     const pos = activeCurve.getPointAt(u);
     const tangent = activeCurve.getTangentAt(Math.min(1, u + 0.01)).normalize();
+    const smoothAheadTangent = activeCurve.getTangentAt(Math.min(1, u + 0.035)).normalize();
+
+    // Animate glowing directional orbs along the route path
+    if (routePulseOrbs.length > 0) {
+      for (const orb of routePulseOrbs) {
+        const tOrb = (orb.userData.phase + elapsed * 0.14) % 1;
+        const oPos = activeCurve.getPointAt(tOrb);
+        orb.position.set(oPos.x, oPos.y + 0.35, oPos.z);
+        const pulse = 0.8 + Math.sin(elapsed * 5.0 + orb.userData.phase * Math.PI * 2) * 0.25;
+        orb.scale.setScalar(pulse);
+      }
+    }
+    if (destBeaconRing) {
+      const bScale = 1.0 + Math.sin(elapsed * 3.8) * 0.22;
+      destBeaconRing.scale.set(bScale, bScale, 1);
+      destBeaconRing.material.opacity = 0.52 + Math.sin(elapsed * 3.8) * 0.28;
+    }
 
     avatar.position.copy(pos);
     syncActiveCharacterVisibility();
@@ -3095,6 +4162,31 @@ function animate() {
     const pct = Math.round(u * 100);
     progressEl.textContent = u >= 1 ? 'Arrived!' : `${pct}%`;
 
+    // Update live Turn-by-Turn Navigation Card
+    if (liveNavCard && appMode === 'nav') {
+      liveNavCard.classList.add('visible');
+      if (liveNavPctEl) liveNavPctEl.textContent = u >= 1 ? 'Arrived!' : `${pct}%`;
+      if (liveNavFillEl) liveNavFillEl.style.width = `${pct}%`;
+      if (liveNavStepEl && stepAnchors.length > 0) {
+        const stepIdx = u >= 1
+          ? stepAnchors.length - 1
+          : Math.min(stepAnchors.length - 1, Math.floor(u * stepAnchors.length));
+        liveNavStepEl.innerHTML = stepAnchors[stepIdx].text;
+      }
+    }
+
+    if (hudFloorText) {
+      const floorSplitY = modelCenter.y + modelSize.y * 0.08;
+      const currentNavFlr = pos.y >= floorSplitY ? 'Floor 4' : 'Floor 3';
+      if (hudFloorText.textContent !== currentNavFlr) {
+        hudFloorText.textContent = currentNavFlr;
+        if (lastAnnouncedFloor && lastAnnouncedFloor !== currentNavFlr) {
+          showFloorTransitionToast(`Navigating onto ${currentNavFlr}`);
+        }
+        lastAnnouncedFloor = currentNavFlr;
+      }
+    }
+
     if (u >= 1) {
       if (selectedChar === 'zoro' && zoroRouteState.isLost) {
         if (zoroRouteState.stoppedAtWall) {
@@ -3108,30 +4200,33 @@ function animate() {
     }
 
     const eyeHeight = avatar.userData.eyeHeight || 2.1;
-
-    const baseYaw = Math.atan2(tangent.x, tangent.z);
+    const baseYaw = Math.atan2(smoothAheadTangent.x, smoothAheadTangent.z);
     const viewYaw = baseYaw + navLookOffset.yaw;
     const viewDir = new THREE.Vector3(Math.sin(viewYaw), 0, Math.cos(viewYaw)).normalize();
 
     if (navCamMode === '3p') {
       applyFloorAndGhostState(currentFloorMode, pos.y);
-      const pivot = new THREE.Vector3(pos.x, pos.y + eyeHeight * 0.95, pos.z);
-      const behindDir = new THREE.Vector3(-viewDir.x, 0.1 + navLookOffset.pitch * 0.5, -viewDir.z).normalize();
+      if (navSmoothCamY === null) navSmoothCamY = pos.y;
+      navSmoothCamY = THREE.MathUtils.lerp(navSmoothCamY, pos.y, Math.min(1, dt * 6.5));
+
+      const elevBias = isMobile ? 0.24 : 0.14;
+      const pivot = new THREE.Vector3(pos.x, navSmoothCamY + eyeHeight * (isMobile ? 1.05 : 0.96), pos.z);
+      const behindDir = new THREE.Vector3(-viewDir.x, elevBias + navLookOffset.pitch * 0.5, -viewDir.z).normalize();
 
       raycaster.set(pivot, behindDir);
       const hits = raycaster.intersectObjects(buildingMeshes, false);
-      let camDist = isMobile ? 5.8 : 6.5;
+      let camDist = isMobile ? 6.4 : 6.6;
       if (hits.length > 0 && hits[0].distance < camDist) {
-        camDist = Math.max(1.1, hits[0].distance - 0.45);
+        camDist = Math.max(1.2, hits[0].distance - 0.45);
       }
 
       const desiredCam = pivot.clone().addScaledVector(behindDir, camDist);
-      camera.position.lerp(desiredCam, 0.18);
+      camera.position.lerp(desiredCam, isMobile ? 0.14 : 0.18);
       camera.lookAt(
         new THREE.Vector3(
-          pos.x + viewDir.x * 12.0,
-          pos.y + eyeHeight * 1.05 - navLookOffset.pitch * 4.0,
-          pos.z + viewDir.z * 12.0
+          pos.x + viewDir.x * 13.0,
+          navSmoothCamY + eyeHeight * 1.02 + smoothAheadTangent.y * 3.2 - navLookOffset.pitch * 4.0,
+          pos.z + viewDir.z * 13.0
         )
       );
     } else if (navCamMode === '1p') {
