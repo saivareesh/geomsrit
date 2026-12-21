@@ -16,13 +16,8 @@ const CHARACTER_GLB_CONFIG = {
 const FLOOR_HEIGHT = 18.6;
 const MIST_HEX = 0xdbe4ee;
 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
-const isLowEnd =
-  isMobile &&
-  ((navigator.deviceMemory && navigator.deviceMemory <= 4) ||
-   (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
-   window.innerWidth <= 420);
-let liteMode = isLowEnd;
-if (liteMode) document.body.classList.add('low-end');
+const isLowEnd = false;
+let liteMode = false;
 
 const ROOM_TITLES = {
   AB609: 'Physics Staff Room',
@@ -982,13 +977,13 @@ function getResponsiveFov() {
   return aspect < 0.85 ? 66 : (isMobile ? 60 : 56);
 }
 
-const camera = new THREE.PerspectiveCamera(getResponsiveFov(), window.innerWidth / window.innerHeight, 0.2, isMobile ? 380 : 1400);
+const camera = new THREE.PerspectiveCamera(getResponsiveFov(), window.innerWidth / window.innerHeight, 0.2, isMobile ? 900 : 1400);
 const renderer = new THREE.WebGLRenderer({
   antialias: !isMobile,
   powerPreference: isLowEnd ? 'low-power' : 'high-performance'
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(liteMode ? 1 : Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
 
 function applyLiteModeState(enabled) {
   liteMode = enabled;
@@ -997,7 +992,7 @@ function applyLiteModeState(enabled) {
     hudLiteBtn.classList.toggle('active', liteMode);
     hudLiteBtn.textContent = liteMode ? 'Lite: ON' : 'Lite';
   }
-  renderer.setPixelRatio(liteMode ? 1 : Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
   renderer.shadowMap.enabled = !isMobile && !liteMode;
   if (typeof inactiveFloorsGroup !== 'undefined') {
     inactiveFloorsGroup.visible = !liteMode && (currentFloorMode === 'all' && !ghostWalls);
@@ -2506,14 +2501,7 @@ function loadCharacterGlb(key) {
   if (charRigDataByKey[key]) return Promise.resolve(charRigDataByKey[key]);
   if (charLoadPromises[key]) return charLoadPromises[key];
 
-  // On low-end / Lite Mode phones, free previously loaded GLB characters to prevent RAM crashes
-  if (liteMode) {
-    for (const loadedKey of Object.keys(charRigDataByKey)) {
-      if (loadedKey !== key) {
-        disposeCharacterGlb(loadedKey);
-      }
-    }
-  }
+
 
   charLoadPromises[key] = (async () => {
     try {
@@ -2872,13 +2860,7 @@ function enhanceBuildingMaterial(mat, category = 'building') {
   if (!mat || !mat.isMeshStandardMaterial) return mat;
   if (category === 'lift') return mat;
 
-  // On low-end phones, use lightweight Lambert shading (no bump map or per-pixel fwidth grout shader)
-  if (isLowEnd) {
-    return new THREE.MeshLambertMaterial({
-      color: mat.color ? mat.color.clone() : new THREE.Color(0xcbd5e1),
-      map: mat.map || null
-    });
-  }
+
 
   if (mat.metalness > 0.45) {
     mat.metalness = Math.max(mat.metalness, 0.52);
@@ -3480,23 +3462,21 @@ loader.load(
     box.getSize(modelSize);
 
     const floorSplitY = modelCenter.y + modelSize.y * 0.08;
+    buildInactiveAtriumFloors(model, floorSplitY, modelCenter);
+
     const groundY = box.min.y - 2 * FLOOR_HEIGHT - 0.2;
+    const planeSize = Math.max(modelSize.x, modelSize.z) * 2.6;
 
-    if (!isLowEnd) {
-      buildInactiveAtriumFloors(model, floorSplitY, modelCenter);
+    const groundMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(planeSize, planeSize),
+      new THREE.MeshStandardMaterial({ color: 0x6b7c6e, roughness: 0.95, metalness: 0.02 })
+    );
+    groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.position.set(modelCenter.x, groundY, modelCenter.z);
+    groundMesh.receiveShadow = !isMobile;
+    groundGroup.add(groundMesh);
 
-      const planeSize = Math.max(modelSize.x, modelSize.z) * 2.6;
-      const groundMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(planeSize, planeSize),
-        new THREE.MeshStandardMaterial({ color: 0x6b7c6e, roughness: 0.95, metalness: 0.02 })
-      );
-      groundMesh.rotation.x = -Math.PI / 2;
-      groundMesh.position.set(modelCenter.x, groundY, modelCenter.z);
-      groundMesh.receiveShadow = !isMobile;
-      groundGroup.add(groundMesh);
-
-      buildCourtyardGarden(modelCenter, groundY);
-    }
+    buildCourtyardGarden(modelCenter, groundY);
 
     buildDoorSigns();
     // Free building Draco WASM worker memory now that final.glb is loaded
@@ -4046,10 +4026,8 @@ function updateFreeRoam(dt, elapsed) {
 
     const side = new THREE.Vector3(-move.z, 0, move.x);
     let blocked = false;
-    const lateralOffsets = (isMobile || liteMode) ? [0] : [0, -0.52, 0.52];
-    const checkHeights = (isMobile || liteMode)
-      ? [onStairs ? 2.1 : 1.7]
-      : (onStairs ? [1.85, 2.35] : [1.55, 2.05]);
+    const lateralOffsets = [0, -0.52, 0.52];
+    const checkHeights = onStairs ? [1.85, 2.35] : [1.55, 2.05];
 
     for (const h of checkHeights) {
       if (blocked) break;
@@ -4151,19 +4129,17 @@ function updateFreeRoam(dt, elapsed) {
 
   const footR = 1.25;
   const diag = footR * 0.72;
-  const samplePoints = (isMobile || liteMode)
-    ? [[roamState.pos.x, roamState.pos.z]]
-    : [
-        [roamState.pos.x, roamState.pos.z],
-        [roamState.pos.x + footR, roamState.pos.z],
-        [roamState.pos.x - footR, roamState.pos.z],
-        [roamState.pos.x, roamState.pos.z + footR],
-        [roamState.pos.x, roamState.pos.z - footR],
-        [roamState.pos.x + diag, roamState.pos.z + diag],
-        [roamState.pos.x - diag, roamState.pos.z + diag],
-        [roamState.pos.x + diag, roamState.pos.z - diag],
-        [roamState.pos.x - diag, roamState.pos.z - diag]
-      ];
+  const samplePoints = [
+    [roamState.pos.x, roamState.pos.z],
+    [roamState.pos.x + footR, roamState.pos.z],
+    [roamState.pos.x - footR, roamState.pos.z],
+    [roamState.pos.x, roamState.pos.z + footR],
+    [roamState.pos.x, roamState.pos.z - footR],
+    [roamState.pos.x + diag, roamState.pos.z + diag],
+    [roamState.pos.x - diag, roamState.pos.z + diag],
+    [roamState.pos.x + diag, roamState.pos.z - diag],
+    [roamState.pos.x - diag, roamState.pos.z - diag]
+  ];
   if (isMoving) {
     samplePoints.push([roamState.pos.x + move.x * 1.4, roamState.pos.z + move.z * 1.4]);
   }
