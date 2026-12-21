@@ -65,7 +65,6 @@ const CHARACTER_OPTIONS = [
   { key: 'shadow', label: 'Shadow (Cid Kagenou)', title: 'Shadow • Eminence Guide', ringColor: 0xa855f7 }
 ];
 
-// Single-option scrollable character selector matching the room dropdown style
 function setupCharacterSelector() {
   const anchor = charRobotBtn || charLuffyBtn;
   if (!anchor || !anchor.parentElement) return null;
@@ -989,6 +988,7 @@ function setNavCamMode(mode) {
 function setRoamCamMode(mode) {
   roamCamMode = mode;
   roamState.pitch = 0.0;
+  roamState.orbitPitch = 0.14;
   roamCam3pBtn.classList.toggle('active', mode === '3p');
   roamCam1pBtn.classList.toggle('active', mode === '1p');
   syncActiveCharacterVisibility();
@@ -3096,6 +3096,7 @@ function spawnPlayerAtFloorFront(floorKey) {
     const dx = lookTarget.x - spawn.x;
     const dz = lookTarget.z - spawn.z;
     roamState.yaw = Math.atan2(-dx, -dz);
+    roamState.orbitYaw = roamState.yaw;
   }
 
   const avatar = getActiveAvatar();
@@ -3205,6 +3206,8 @@ renderer.domElement.addEventListener('click', () => {
 
 window.addEventListener('mousemove', (e) => {
   if (appMode === 'roam' && document.pointerLockElement === renderer.domElement) {
+    roamState.orbitYaw -= e.movementX * 0.003;
+    roamState.orbitPitch = THREE.MathUtils.clamp(roamState.orbitPitch + e.movementY * 0.0024, -0.55, 1.05);
     roamState.yaw -= e.movementX * 0.0024;
     roamState.pitch = THREE.MathUtils.clamp(roamState.pitch + e.movementY * 0.0022, -1.15, 1.15);
     roamState.manualLookCooldown = 1.6;
@@ -3751,6 +3754,13 @@ function animateLimbs(group, isMoving, elapsed, speedMult = 1, dt = 0.016, state
       rigData.activeAction.setEffectiveTimeScale(isMoving ? speedMult : 1);
     }
     mixer.update(dt);
+
+    const armL = group.getObjectByName('UpperArm_L');
+    const armR = group.getObjectByName('UpperArm_R');
+    if (armL && armR) {
+      armL.rotation.z += 0.25;
+      armR.rotation.z -= 0.25;
+    }
     return;
   }
 
@@ -4076,9 +4086,9 @@ function updateFreeRoam(dt, elapsed) {
     const desiredDist = camConfig.desktopDistance;
     const clampedPitch = THREE.MathUtils.clamp(roamState.pitch, -0.85, 0.85);
     const camBackDir = new THREE.Vector3(
-      Math.sin(roamState.yaw) * Math.cos(clampedPitch),
+      -Math.sin(roamState.orbitYaw) * Math.cos(clampedPitch),
       Math.sin(clampedPitch) + 0.06,
-      Math.cos(roamState.yaw) * Math.cos(clampedPitch)
+      -Math.cos(roamState.orbitYaw) * Math.cos(clampedPitch)
     ).normalize();
 
     raycaster.set(eyePos, camBackDir);
@@ -4096,12 +4106,12 @@ function updateFreeRoam(dt, elapsed) {
       camera.position.lerp(desiredCamPos, 0.25);
     }
 
-    const aheadPoint = new THREE.Vector3(
-      roamState.pos.x - Math.sin(roamState.yaw) * 14.0,
-      roamState.pos.y + eyeHeight * 1.05 - Math.sin(clampedPitch) * 6.0,
-      roamState.pos.z - Math.cos(roamState.yaw) * 14.0
+    const lookTarget = new THREE.Vector3(
+      roamState.pos.x,
+      roamState.pos.y + eyeHeight * 0.72,
+      roamState.pos.z
     );
-    camera.lookAt(aheadPoint);
+    camera.lookAt(lookTarget);
   }
 }
 
