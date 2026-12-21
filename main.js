@@ -16,6 +16,13 @@ const CHARACTER_GLB_CONFIG = {
 const FLOOR_HEIGHT = 18.6;
 const MIST_HEX = 0xdbe4ee;
 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+const isLowEnd =
+  isMobile &&
+  ((navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+   (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+   window.innerWidth <= 420);
+let liteMode = isLowEnd;
+if (liteMode) document.body.classList.add('low-end');
 
 const ROOM_TITLES = {
   AB609: 'Physics Staff Room',
@@ -58,7 +65,7 @@ const charLuffyBtn = document.getElementById('char-luffy');
 const guideNameEl = document.getElementById('guide-name');
 
 const CHARACTER_OPTIONS = [
-  { key: 'robot', label: 'Ranma (Robot)', title: 'Ranma • Campus Guide', ringColor: 0x38bdf8 },
+  { key: 'robot', label: 'GeoRobo (Robot)', title: 'GeoRobo • Campus Guide', ringColor: 0x38bdf8 },
   { key: 'luffy', label: 'Monkey D. Luffy', title: 'Luffy • Campus Guide', ringColor: 0xef4444 },
   { key: 'ironman', label: 'Iron Man', title: 'Iron Man • Campus Guide', ringColor: 0xf59e0b },
   { key: 'thor', label: 'Thor', title: 'Thor • Campus Guide', ringColor: 0x60a5fa },
@@ -617,6 +624,69 @@ function injectEnhancedStylesAndFooter() {
           box-shadow: var(--lg-accent-glow) !important;
         }
       }
+
+      /* Low-End / Lite Mode: disable expensive full-screen backdrop blur over WebGL */
+      body.low-end .panel,
+      body.low-end .collapse-btn,
+      body.low-end #mobile-nav-hud,
+      body.low-end #live-nav-card,
+      body.low-end #joy-zone,
+      body.low-end .mob-btn,
+      body.low-end #char-loading-pill {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background: rgba(15, 23, 42, 0.9) !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+      }
+
+      #char-loading-pill {
+        position: fixed;
+        bottom: 92px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 35;
+        display: none;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: var(--lg-sheen), var(--lg-surface-strong);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        border: 1px solid rgba(125, 211, 252, 0.45);
+        box-shadow: var(--lg-specular), 0 10px 26px rgba(10, 18, 34, 0.4);
+        color: #f0f9ff;
+        font-size: 12.5px;
+        font-weight: 700;
+        pointer-events: none;
+      }
+      #char-loading-pill.visible { display: flex; }
+      #char-loading-pill .spin-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 2px solid rgba(125, 211, 252, 0.35);
+        border-top-color: #38bdf8;
+        animation: geomsSpin 0.7s linear infinite;
+      }
+      @keyframes geomsSpin { to { transform: rotate(360deg); } }
+
+      #hud-lite-btn {
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.12);
+        color: #e2e8f0;
+        font-size: 10.5px;
+        font-weight: 700;
+        cursor: pointer;
+        flex: 0 0 auto;
+      }
+      #hud-lite-btn.active {
+        background: rgba(34, 197, 94, 0.28);
+        border-color: rgba(134, 239, 172, 0.55);
+        color: #bbf7d0;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -691,6 +761,7 @@ if (!mobileHudEl) {
     <span id="hud-mode-text">Free Roam</span>
     <span class="hud-floor" id="hud-floor-text">Floor 3</span>
     <button type="button" id="hud-mode-switch" title="Switch Mode">🧭 Route</button>
+    <button type="button" id="hud-lite-btn" title="Toggle Lite Performance Mode">Lite</button>
     <button type="button" id="hud-fullscreen-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">⛶</button>
   `;
   document.body.appendChild(mobileHudEl);
@@ -698,7 +769,17 @@ if (!mobileHudEl) {
 const hudModeText = document.getElementById('hud-mode-text');
 const hudFloorText = document.getElementById('hud-floor-text');
 const hudModeSwitchBtn = document.getElementById('hud-mode-switch');
+const hudLiteBtn = document.getElementById('hud-lite-btn');
 const hudFullscreenBtn = document.getElementById('hud-fullscreen-btn');
+
+let charLoadingPill = document.getElementById('char-loading-pill');
+if (!charLoadingPill) {
+  charLoadingPill = document.createElement('div');
+  charLoadingPill.id = 'char-loading-pill';
+  charLoadingPill.innerHTML = `<span class="spin-dot"></span><span id="char-loading-text">Loading character...</span>`;
+  document.body.appendChild(charLoadingPill);
+}
+const charLoadingText = document.getElementById('char-loading-text');
 
 // Cross-browser Fullscreen helper for Desktop & Mobile
 function getFullscreenElement() {
@@ -901,10 +982,38 @@ function getResponsiveFov() {
   return aspect < 0.85 ? 66 : (isMobile ? 60 : 56);
 }
 
-const camera = new THREE.PerspectiveCamera(getResponsiveFov(), window.innerWidth / window.innerHeight, 0.2, 1400);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const camera = new THREE.PerspectiveCamera(getResponsiveFov(), window.innerWidth / window.innerHeight, 0.2, isMobile ? 380 : 1400);
+const renderer = new THREE.WebGLRenderer({
+  antialias: !isMobile,
+  powerPreference: isLowEnd ? 'low-power' : 'high-performance'
+});
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(liteMode ? 1 : Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
+
+function applyLiteModeState(enabled) {
+  liteMode = enabled;
+  document.body.classList.toggle('low-end', liteMode);
+  if (hudLiteBtn) {
+    hudLiteBtn.classList.toggle('active', liteMode);
+    hudLiteBtn.textContent = liteMode ? 'Lite: ON' : 'Lite';
+  }
+  renderer.setPixelRatio(liteMode ? 1 : Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
+  renderer.shadowMap.enabled = !isMobile && !liteMode;
+  if (typeof inactiveFloorsGroup !== 'undefined') {
+    inactiveFloorsGroup.visible = !liteMode && (currentFloorMode === 'all' && !ghostWalls);
+  }
+  if (typeof groundGroup !== 'undefined' && isMobile) {
+    groundGroup.visible = !liteMode;
+  }
+}
+if (hudLiteBtn) {
+  hudLiteBtn.classList.toggle('active', liteMode);
+  hudLiteBtn.textContent = liteMode ? 'Lite: ON' : 'Lite';
+  hudLiteBtn.addEventListener('click', () => {
+    applyLiteModeState(!liteMode);
+    showFloorTransitionToast(liteMode ? 'Lite Mode ON (Max FPS)' : 'Lite Mode OFF (Full Visuals)');
+  });
+}
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -940,14 +1049,35 @@ function getActiveLabel() {
   return getCharMeta(selectedChar).label;
 }
 
+const charLoadFailed = {};
+
 function syncActiveCharacterVisibility() {
   const showInMode =
     (appMode === 'nav' && activeRoutePoints.length > 0 && navCamMode !== '1p') ||
     (appMode === 'roam' && roamCamMode !== '1p');
 
+  const isWaitingForGlb = Boolean(
+    CHARACTER_GLB_CONFIG[selectedChar] &&
+    !charRigDataByKey[selectedChar] &&
+    !charLoadFailed[selectedChar]
+  );
+
   for (const [key, av] of Object.entries(avatarsByKey)) {
-    av.visible = showInMode && key === selectedChar;
+    if (key === selectedChar) {
+      // Never flash the old procedural fallback while the real .glb is downloading
+      av.visible = showInMode && !isWaitingForGlb;
+    } else {
+      av.visible = false;
+    }
   }
+
+  if (charLoadingPill) {
+    charLoadingPill.classList.toggle('visible', isWaitingForGlb);
+    if (isWaitingForGlb && charLoadingText) {
+      charLoadingText.textContent = `Loading ${getActiveLabel()}...`;
+    }
+  }
+
   if (guideNameEl) {
     guideNameEl.textContent = getCharMeta(selectedChar).title;
   }
@@ -1072,8 +1202,8 @@ function createFloorRing(radiusInner, radiusOuter, colorHex) {
   return ring;
 }
 
-// 1. Ranma (Robot)
-function createRanmaCharacter() {
+// 1. GeoRobo (Robot)
+function createGeoRoboCharacter() {
   const root = new THREE.Group();
   const s = 1.55;
 
@@ -2292,7 +2422,7 @@ function createShadowCharacter() {
 }
 
 const avatarsByKey = {
-  robot: createRanmaCharacter(),
+  robot: createGeoRoboCharacter(),
   luffy: createLuffyCharacter(),
   ironman: createIronManCharacter(),
   thor: createThorCharacter(),
@@ -2341,11 +2471,49 @@ function findClipAction(actions, keywords) {
   return null;
 }
 
+function disposeCharacterGlb(key) {
+  const rig = charRigDataByKey[key];
+  const av = avatarsByKey[key];
+  if (!rig || !av) return;
+  rig.mixer.stopAllAction();
+  av.traverse((obj) => {
+    if (obj.isMesh) {
+      if (obj.geometry) obj.geometry.dispose();
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m) continue;
+        for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'bumpMap']) {
+          if (m[k]) m[k].dispose();
+        }
+        m.dispose();
+      }
+    }
+  });
+  scene.remove(av);
+  delete charRigDataByKey[key];
+  delete charLoadPromises[key];
+  // Restore lightweight empty group placeholder so position/rotation copy still works
+  const placeholder = new THREE.Group();
+  placeholder.visible = false;
+  placeholder.userData = { eyeHeight: CHARACTER_GLB_CONFIG[key]?.eyeHeight || 2.4 };
+  scene.add(placeholder);
+  avatarsByKey[key] = placeholder;
+}
+
 function loadCharacterGlb(key) {
   const cfg = CHARACTER_GLB_CONFIG[key];
   if (!cfg) return Promise.resolve(null);
   if (charRigDataByKey[key]) return Promise.resolve(charRigDataByKey[key]);
   if (charLoadPromises[key]) return charLoadPromises[key];
+
+  // On low-end / Lite Mode phones, free previously loaded GLB characters to prevent RAM crashes
+  if (liteMode) {
+    for (const loadedKey of Object.keys(charRigDataByKey)) {
+      if (loadedKey !== key) {
+        disposeCharacterGlb(loadedKey);
+      }
+    }
+  }
 
   charLoadPromises[key] = (async () => {
     try {
@@ -2426,7 +2594,9 @@ function loadCharacterGlb(key) {
       return charRigDataByKey[key];
     } catch (err) {
       console.warn(`[GeoMSRIT] Could not load ${cfg.file}, keeping procedural fallback for ${key}:`, err);
+      charLoadFailed[key] = true;
       delete charLoadPromises[key];
+      syncActiveCharacterVisibility();
       if (selectedChar === key) {
         speechEl.innerHTML = `Switched to <strong>${getActiveLabel()}</strong>!`;
       }
@@ -2701,6 +2871,14 @@ function getObjectCategory(obj) {
 function enhanceBuildingMaterial(mat, category = 'building') {
   if (!mat || !mat.isMeshStandardMaterial) return mat;
   if (category === 'lift') return mat;
+
+  // On low-end phones, use lightweight Lambert shading (no bump map or per-pixel fwidth grout shader)
+  if (isLowEnd) {
+    return new THREE.MeshLambertMaterial({
+      color: mat.color ? mat.color.clone() : new THREE.Color(0xcbd5e1),
+      map: mat.map || null
+    });
+  }
 
   if (mat.metalness > 0.45) {
     mat.metalness = Math.max(mat.metalness, 0.52);
@@ -3302,22 +3480,27 @@ loader.load(
     box.getSize(modelSize);
 
     const floorSplitY = modelCenter.y + modelSize.y * 0.08;
-    buildInactiveAtriumFloors(model, floorSplitY, modelCenter);
-
     const groundY = box.min.y - 2 * FLOOR_HEIGHT - 0.2;
-    const planeSize = Math.max(modelSize.x, modelSize.z) * 2.6;
 
-    const groundMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(planeSize, planeSize),
-      new THREE.MeshStandardMaterial({ color: 0x6b7c6e, roughness: 0.95, metalness: 0.02 })
-    );
-    groundMesh.rotation.x = -Math.PI / 2;
-    groundMesh.position.set(modelCenter.x, groundY, modelCenter.z);
-    groundMesh.receiveShadow = !isMobile;
-    groundGroup.add(groundMesh);
+    if (!isLowEnd) {
+      buildInactiveAtriumFloors(model, floorSplitY, modelCenter);
 
-    buildCourtyardGarden(modelCenter, groundY);
+      const planeSize = Math.max(modelSize.x, modelSize.z) * 2.6;
+      const groundMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(planeSize, planeSize),
+        new THREE.MeshStandardMaterial({ color: 0x6b7c6e, roughness: 0.95, metalness: 0.02 })
+      );
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.set(modelCenter.x, groundY, modelCenter.z);
+      groundMesh.receiveShadow = !isMobile;
+      groundGroup.add(groundMesh);
+
+      buildCourtyardGarden(modelCenter, groundY);
+    }
+
     buildDoorSigns();
+    // Free building Draco WASM worker memory now that final.glb is loaded
+    dracoLoader.dispose();
 
     // Start directly on Free Roam when the website opens & load default character GLB
     setAppMode('roam');
@@ -3863,8 +4046,10 @@ function updateFreeRoam(dt, elapsed) {
 
     const side = new THREE.Vector3(-move.z, 0, move.x);
     let blocked = false;
-    const lateralOffsets = [0, -0.52, 0.52];
-    const checkHeights = onStairs ? [1.85, 2.35] : [1.55, 2.05];
+    const lateralOffsets = (isMobile || liteMode) ? [0] : [0, -0.52, 0.52];
+    const checkHeights = (isMobile || liteMode)
+      ? [onStairs ? 2.1 : 1.7]
+      : (onStairs ? [1.85, 2.35] : [1.55, 2.05]);
 
     for (const h of checkHeights) {
       if (blocked) break;
@@ -3966,17 +4151,19 @@ function updateFreeRoam(dt, elapsed) {
 
   const footR = 1.25;
   const diag = footR * 0.72;
-  const samplePoints = [
-    [roamState.pos.x, roamState.pos.z],
-    [roamState.pos.x + footR, roamState.pos.z],
-    [roamState.pos.x - footR, roamState.pos.z],
-    [roamState.pos.x, roamState.pos.z + footR],
-    [roamState.pos.x, roamState.pos.z - footR],
-    [roamState.pos.x + diag, roamState.pos.z + diag],
-    [roamState.pos.x - diag, roamState.pos.z + diag],
-    [roamState.pos.x + diag, roamState.pos.z - diag],
-    [roamState.pos.x - diag, roamState.pos.z - diag]
-  ];
+  const samplePoints = (isMobile || liteMode)
+    ? [[roamState.pos.x, roamState.pos.z]]
+    : [
+        [roamState.pos.x, roamState.pos.z],
+        [roamState.pos.x + footR, roamState.pos.z],
+        [roamState.pos.x - footR, roamState.pos.z],
+        [roamState.pos.x, roamState.pos.z + footR],
+        [roamState.pos.x, roamState.pos.z - footR],
+        [roamState.pos.x + diag, roamState.pos.z + diag],
+        [roamState.pos.x - diag, roamState.pos.z + diag],
+        [roamState.pos.x + diag, roamState.pos.z - diag],
+        [roamState.pos.x - diag, roamState.pos.z - diag]
+      ];
   if (isMoving) {
     samplePoints.push([roamState.pos.x + move.x * 1.4, roamState.pos.z + move.z * 1.4]);
   }
@@ -4118,6 +4305,7 @@ const clock = new THREE.Clock();
 
 function animate() {
   requestAnimationFrame(animate);
+  if (document.hidden) return;
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.getElapsedTime();
 
