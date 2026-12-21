@@ -6,6 +6,7 @@ import { NODE_COORDS, MANUAL_CONNECTIONS, buildAdjacency, findShortestPath } fro
 
 const MODEL_FILE = './final.glb';
 const CHARACTER_GLB_CONFIG = {
+  robot:   { file: './characters/robot_final.compressed.glb', height: 2.55, eyeHeight: 2.40, rotY: 0 },
   ironman: { file: './characters/iron_final.compressed.glb', height: 2.65, eyeHeight: 2.55, rotY: 0 },
   luffy:   { file: './characters/luffy_final.compressed.glb', height: 2.35, eyeHeight: 2.20, rotY: 0 },
   shadow:  { file: './characters/Shadow_final_rigged.compressed.glb', height: 2.65, eyeHeight: 2.55, rotY: 0 },
@@ -65,6 +66,7 @@ const CHARACTER_OPTIONS = [
   { key: 'shadow', label: 'Shadow (Cid Kagenou)', title: 'Shadow • Eminence Guide', ringColor: 0xa855f7 }
 ];
 
+// Single-option scrollable character selector matching the room dropdown style
 function setupCharacterSelector() {
   const anchor = charRobotBtn || charLuffyBtn;
   if (!anchor || !anchor.parentElement) return null;
@@ -183,6 +185,9 @@ function injectEnhancedStylesAndFooter() {
       }
 
       /* Apple Liquid Glass Drawer & Panel */
+      .drawer-wrap {
+        z-index: 30 !important;
+      }
       .panel {
         background: var(--lg-sheen), var(--lg-surface) !important;
         backdrop-filter: blur(28px) saturate(195%) !important;
@@ -332,6 +337,7 @@ function injectEnhancedStylesAndFooter() {
         font-size: 12px;
         font-weight: 600;
         pointer-events: auto;
+        transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
       #mobile-nav-hud .hud-dot {
         width: 8px;
@@ -552,12 +558,20 @@ function injectEnhancedStylesAndFooter() {
 
       /* Mobile Apple Liquid Glass Touch Controls */
       @media (max-width: 768px) {
+        .panel {
+          width: min(390px, calc(100vw - 72px)) !important;
+        }
         #mobile-nav-hud {
           top: 10px;
           right: 10px;
           padding: 5px 7px 5px 10px;
           gap: 5px;
           font-size: 11px;
+        }
+        body.drawer-open #mobile-nav-hud {
+          opacity: 0;
+          pointer-events: none;
+          transform: translateY(-16px);
         }
         #hud-mode-text { display: none; }
         #joy-zone {
@@ -718,9 +732,7 @@ async function toggleAppFullscreen() {
         await req.call(rootEl);
       } else {
         if (isMobile) {
-          drawerCollapsed = true;
-          drawerWrap.classList.add('collapsed');
-          drawerToggleBtn.textContent = '▶';
+          setDrawerCollapsed(true);
         }
         showFloorTransitionToast('Tip: Add to Home Screen for full screen on iOS');
       }
@@ -868,13 +880,16 @@ if (floorButtons['5']) floorButtons['5'].textContent = 'Floor 3';
 if (floorButtons['6']) floorButtons['6'].textContent = 'Floor 4';
 
 let drawerCollapsed = isMobile;
-drawerWrap.classList.toggle('collapsed', drawerCollapsed);
-drawerToggleBtn.textContent = drawerCollapsed ? '▶' : '◀';
-
-drawerToggleBtn.addEventListener('click', () => {
-  drawerCollapsed = !drawerCollapsed;
+function setDrawerCollapsed(collapsed) {
+  drawerCollapsed = collapsed;
   drawerWrap.classList.toggle('collapsed', drawerCollapsed);
   drawerToggleBtn.textContent = drawerCollapsed ? '▶' : '◀';
+  document.body.classList.toggle('drawer-open', !drawerCollapsed);
+}
+setDrawerCollapsed(drawerCollapsed);
+
+drawerToggleBtn.addEventListener('click', () => {
+  setDrawerCollapsed(!drawerCollapsed);
 });
 
 const scene = new THREE.Scene();
@@ -988,7 +1003,6 @@ function setNavCamMode(mode) {
 function setRoamCamMode(mode) {
   roamCamMode = mode;
   roamState.pitch = 0.0;
-  roamState.orbitPitch = 0.14;
   roamCam3pBtn.classList.toggle('active', mode === '3p');
   roamCam1pBtn.classList.toggle('active', mode === '1p');
   syncActiveCharacterVisibility();
@@ -3096,7 +3110,6 @@ function spawnPlayerAtFloorFront(floorKey) {
     const dx = lookTarget.x - spawn.x;
     const dz = lookTarget.z - spawn.z;
     roamState.yaw = Math.atan2(-dx, -dz);
-    roamState.orbitYaw = roamState.yaw;
   }
 
   const avatar = getActiveAvatar();
@@ -3141,9 +3154,7 @@ function setAppMode(mode) {
     const startFloor = startSelect.value && startSelect.value.startsWith('AB6') ? '6' : '5';
     spawnPlayerAtFloorFront(startFloor);
     if (isMobile) {
-      drawerCollapsed = true;
-      drawerWrap.classList.add('collapsed');
-      drawerToggleBtn.textContent = '▶';
+      setDrawerCollapsed(true);
     }
     outputEl.innerHTML = `<div class="meta">Free Roam Active</div>Walk directly up stairs between Floor 3 &amp; Floor 4. Press <strong>Jump</strong> / <strong>Space</strong> to hop.`;
   } else {
@@ -3168,9 +3179,7 @@ if (hudModeSwitchBtn) {
     const nextMode = appMode === 'roam' ? 'nav' : 'roam';
     setAppMode(nextMode);
     if (nextMode === 'nav' && activeRoutePoints.length === 0 && isMobile) {
-      drawerCollapsed = false;
-      drawerWrap.classList.remove('collapsed');
-      drawerToggleBtn.textContent = '◀';
+      setDrawerCollapsed(false);
     }
   });
 }
@@ -3189,9 +3198,7 @@ if (liveNavCamBtn) {
 }
 if (liveNavMenuBtn) {
   liveNavMenuBtn.addEventListener('click', () => {
-    drawerCollapsed = !drawerCollapsed;
-    drawerWrap.classList.toggle('collapsed', drawerCollapsed);
-    drawerToggleBtn.textContent = drawerCollapsed ? '▶' : '◀';
+    setDrawerCollapsed(!drawerCollapsed);
   });
 }
 
@@ -3206,8 +3213,6 @@ renderer.domElement.addEventListener('click', () => {
 
 window.addEventListener('mousemove', (e) => {
   if (appMode === 'roam' && document.pointerLockElement === renderer.domElement) {
-    roamState.orbitYaw -= e.movementX * 0.003;
-    roamState.orbitPitch = THREE.MathUtils.clamp(roamState.orbitPitch + e.movementY * 0.0024, -0.55, 1.05);
     roamState.yaw -= e.movementX * 0.0024;
     roamState.pitch = THREE.MathUtils.clamp(roamState.pitch + e.movementY * 0.0022, -1.15, 1.15);
     roamState.manualLookCooldown = 1.6;
@@ -3314,8 +3319,11 @@ loader.load(
     buildCourtyardGarden(modelCenter, groundY);
     buildDoorSigns();
 
-    // Start directly on Free Roam when the website opens
+    // Start directly on Free Roam when the website opens & load default character GLB
     setAppMode('roam');
+    if (CHARACTER_GLB_CONFIG[selectedChar] && !charRigDataByKey[selectedChar]) {
+      loadCharacterGlb(selectedChar);
+    }
 
     outputEl.innerHTML = `<div class="meta">Apex Block Ready — Free Roam</div>Walk around Floor 3 &amp; Floor 4 or switch to <strong>Guided Route</strong> in the menu.`;
   },
@@ -3535,9 +3543,7 @@ function renderPath(route, start, end, customPoints = null) {
   }
 
   if (isMobile) {
-    drawerCollapsed = true;
-    drawerWrap.classList.add('collapsed');
-    drawerToggleBtn.textContent = '▶';
+    setDrawerCollapsed(true);
   }
 
   if (selectedChar === 'zoro') {
@@ -3754,13 +3760,6 @@ function animateLimbs(group, isMoving, elapsed, speedMult = 1, dt = 0.016, state
       rigData.activeAction.setEffectiveTimeScale(isMoving ? speedMult : 1);
     }
     mixer.update(dt);
-
-    const armL = group.getObjectByName('UpperArm_L');
-    const armR = group.getObjectByName('UpperArm_R');
-    if (armL && armR) {
-      armL.rotation.z += 0.25;
-      armR.rotation.z -= 0.25;
-    }
     return;
   }
 
@@ -4086,9 +4085,9 @@ function updateFreeRoam(dt, elapsed) {
     const desiredDist = camConfig.desktopDistance;
     const clampedPitch = THREE.MathUtils.clamp(roamState.pitch, -0.85, 0.85);
     const camBackDir = new THREE.Vector3(
-      -Math.sin(roamState.orbitYaw) * Math.cos(clampedPitch),
+      Math.sin(roamState.yaw) * Math.cos(clampedPitch),
       Math.sin(clampedPitch) + 0.06,
-      -Math.cos(roamState.orbitYaw) * Math.cos(clampedPitch)
+      Math.cos(roamState.yaw) * Math.cos(clampedPitch)
     ).normalize();
 
     raycaster.set(eyePos, camBackDir);
@@ -4106,12 +4105,12 @@ function updateFreeRoam(dt, elapsed) {
       camera.position.lerp(desiredCamPos, 0.25);
     }
 
-    const lookTarget = new THREE.Vector3(
-      roamState.pos.x,
-      roamState.pos.y + eyeHeight * 0.72,
-      roamState.pos.z
+    const aheadPoint = new THREE.Vector3(
+      roamState.pos.x - Math.sin(roamState.yaw) * 14.0,
+      roamState.pos.y + eyeHeight * 1.05 - Math.sin(clampedPitch) * 6.0,
+      roamState.pos.z - Math.cos(roamState.yaw) * 14.0
     );
-    camera.lookAt(lookTarget);
+    camera.lookAt(aheadPoint);
   }
 }
 
