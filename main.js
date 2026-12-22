@@ -984,6 +984,9 @@ function setDrawerCollapsed(collapsed) {
   drawerWrap.classList.toggle('collapsed', drawerCollapsed);
   drawerToggleBtn.textContent = drawerCollapsed ? '▶' : '◀';
   document.body.classList.toggle('drawer-open', !drawerCollapsed);
+  if (!drawerCollapsed && document.pointerLockElement === renderer.domElement) {
+    document.exitPointerLock();
+  }
 }
 setDrawerCollapsed(drawerCollapsed);
 
@@ -1317,7 +1320,7 @@ function disposeCharacterGlb(key) {
   // Restore lightweight empty group placeholder so position/rotation copy still works
   const placeholder = new THREE.Group();
   placeholder.visible = false;
-  placeholder.userData = { eyeHeight: CHARACTER_GLB_CONFIG[key]?.eyeHeight || 2.4 };
+  placeholder.userData = { eyeHeight: CHARACTER_GLB_CONFIG[key]?.eyeHeight || 4.32 };
   scene.add(placeholder);
   avatarsByKey[key] = placeholder;
 }
