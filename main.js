@@ -5,18 +5,18 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { NODE_COORDS, MANUAL_CONNECTIONS, buildAdjacency, findShortestPath } from './graph.js';
 
 const MODEL_FILE = './final.glb';
+const CHARACTER_SCALE_MULT = 1.8;
 const CHARACTER_GLB_CONFIG = {
-  robot:   { file: './characters/robot_final.compressed.glb', height: 2.55, eyeHeight: 2.40, rotY: 0 },
-  ironman: { file: './characters/iron_final.compressed.glb', height: 2.65, eyeHeight: 2.55, rotY: 0 },
-  luffy:   { file: './characters/luffy_final.compressed.glb', height: 2.35, eyeHeight: 2.20, rotY: 0 },
-  shadow:  { file: './characters/Shadow_final_rigged.compressed.glb', height: 2.65, eyeHeight: 2.55, rotY: 0 },
-  thor:    { file: './characters/Thor_final.compressed.glb', height: 2.75, eyeHeight: 2.62, rotY: 0 },
-  zoro:    { file: './characters/zoro_final.compressed.glb', height: 2.65, eyeHeight: 2.55, rotY: 0 }
+  robot:   { file: './characters/robot_final.compressed.glb', height: +(2.55 * CHARACTER_SCALE_MULT).toFixed(2), eyeHeight: +(2.40 * CHARACTER_SCALE_MULT).toFixed(2), rotY: 0 },
+  ironman: { file: './characters/iron_final.compressed.glb', height: +(2.65 * CHARACTER_SCALE_MULT).toFixed(2), eyeHeight: +(2.55 * CHARACTER_SCALE_MULT).toFixed(2), rotY: 0 },
+  luffy:   { file: './characters/luffy_final.compressed.glb', height: +(2.35 * CHARACTER_SCALE_MULT).toFixed(2), eyeHeight: +(2.20 * CHARACTER_SCALE_MULT).toFixed(2), rotY: 0 },
+  shadow:  { file: './characters/Shadow_final_rigged.compressed.glb', height: +(2.65 * CHARACTER_SCALE_MULT).toFixed(2), eyeHeight: +(2.55 * CHARACTER_SCALE_MULT).toFixed(2), rotY: 0 },
+  thor:    { file: './characters/Thor_final.compressed.glb', height: +(2.75 * CHARACTER_SCALE_MULT).toFixed(2), eyeHeight: +(2.62 * CHARACTER_SCALE_MULT).toFixed(2), rotY: 0 },
+  zoro:    { file: './characters/zoro_final.compressed.glb', height: +(2.65 * CHARACTER_SCALE_MULT).toFixed(2), eyeHeight: +(2.55 * CHARACTER_SCALE_MULT).toFixed(2), rotY: 0 }
 };
 const FLOOR_HEIGHT = 18.6;
 const MIST_HEX = 0xdbe4ee;
 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
-const isLowEnd = false;
 let liteMode = false;
 
 const ROOM_TITLES = {
@@ -60,12 +60,12 @@ const charLuffyBtn = document.getElementById('char-luffy');
 const guideNameEl = document.getElementById('guide-name');
 
 const CHARACTER_OPTIONS = [
-  { key: 'robot', label: 'GeoRobo (Robot)', title: 'GeoRobo • Campus Guide', ringColor: 0x38bdf8 },
-  { key: 'luffy', label: 'Monkey D. Luffy', title: 'Luffy • Campus Guide', ringColor: 0xef4444 },
-  { key: 'ironman', label: 'Iron Man', title: 'Iron Man • Campus Guide', ringColor: 0xf59e0b },
-  { key: 'thor', label: 'Thor', title: 'Thor • Campus Guide', ringColor: 0x60a5fa },
-  { key: 'zoro', label: 'Roronoa Zoro (The Lost Man)', title: 'Zoro (The Lost Man)', ringColor: 0x22c55e },
-  { key: 'shadow', label: 'Shadow (Cid Kagenou)', title: 'Shadow • Eminence Guide', ringColor: 0xa855f7 }
+  { key: 'robot', label: 'GeoRobo (Robot)', title: 'GeoRobo • Campus Guide' },
+  { key: 'luffy', label: 'Monkey D. Luffy', title: 'Luffy • Campus Guide' },
+  { key: 'ironman', label: 'Iron Man', title: 'Iron Man • Campus Guide' },
+  { key: 'thor', label: 'Thor', title: 'Thor • Campus Guide' },
+  { key: 'zoro', label: 'Roronoa Zoro (The Lost Man)', title: 'Zoro (The Lost Man)' },
+  { key: 'shadow', label: 'Shadow (Cid Kagenou)', title: 'Shadow • Eminence Guide' }
 ];
 
 // Single-option scrollable character selector matching the room dropdown style
@@ -175,20 +175,24 @@ function injectEnhancedStylesAndFooter() {
     style.id = 'geomsrit-enhanced-styles';
     style.textContent = `
       :root {
-        --lg-surface: rgba(18, 26, 42, 0.56);
-        --lg-surface-strong: rgba(15, 22, 38, 0.72);
-        --lg-sheen: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 42%, rgba(125, 211, 252, 0.11) 100%);
-        --lg-border: rgba(255, 255, 255, 0.28);
-        --lg-border-soft: rgba(255, 255, 255, 0.16);
-        --lg-specular: inset 0 1px 1px rgba(255, 255, 255, 0.45), inset 0 -1px 1px rgba(255, 255, 255, 0.08);
-        --lg-shadow: 0 20px 46px rgba(10, 18, 34, 0.34);
+        --lg-surface: rgba(8, 13, 25, 0.80);
+        --lg-surface-strong: rgba(6, 10, 20, 0.90);
+        --lg-sheen: linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 44%, rgba(56, 189, 248, 0.07) 100%);
+        --lg-border: rgba(255, 255, 255, 0.22);
+        --lg-border-soft: rgba(255, 255, 255, 0.14);
+        --lg-specular: inset 0 1px 1px rgba(255, 255, 255, 0.32), inset 0 -1px 1px rgba(255, 255, 255, 0.06);
+        --lg-shadow: 0 22px 48px rgba(4, 8, 18, 0.52);
         --lg-accent-grad: linear-gradient(180deg, rgba(64, 169, 255, 0.92) 0%, rgba(10, 132, 255, 0.95) 100%);
         --lg-accent-glow: 0 6px 20px rgba(10, 132, 255, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.55);
       }
 
-      /* Apple Liquid Glass Drawer & Panel */
+      /* Apple Liquid Glass Drawer & Panel (pointer-events pass through empty space below arrow to close menu) */
       .drawer-wrap {
         z-index: 30 !important;
+        pointer-events: none;
+      }
+      .panel, .collapse-btn {
+        pointer-events: auto;
       }
       .panel {
         background: var(--lg-sheen), var(--lg-surface) !important;
@@ -254,7 +258,7 @@ function injectEnhancedStylesAndFooter() {
 
       /* Frosted Selects & Inputs */
       select, #char-select {
-        background: rgba(255, 255, 255, 0.11) !important;
+        background: rgba(12, 19, 36, 0.72) !important;
         border: 1px solid rgba(255, 255, 255, 0.24) !important;
         border-radius: 13px !important;
         color: #ffffff !important;
@@ -304,7 +308,7 @@ function injectEnhancedStylesAndFooter() {
 
       /* Guide Box & Controls Card */
       .guide-box, .controls-card {
-        background: rgba(255, 255, 255, 0.08) !important;
+        background: rgba(6, 10, 20, 0.48) !important;
         border: 1px solid rgba(255, 255, 255, 0.2) !important;
         border-radius: 16px !important;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
@@ -324,7 +328,7 @@ function injectEnhancedStylesAndFooter() {
         position: fixed;
         top: 12px;
         right: 12px;
-        z-index: 22;
+        z-index: 26;
         display: flex;
         align-items: center;
         gap: 6px;
@@ -558,22 +562,72 @@ function injectEnhancedStylesAndFooter() {
         letter-spacing: 0.15px;
       }
 
-      /* Invisible tap-catcher outside the open menu on mobile so tapping below the arrow closes it */
+      /* Invisible click/tap catcher outside the open menu rectangle on BOTH Mobile & PC */
       #drawer-backdrop {
         position: fixed;
         inset: 0;
-        z-index: 25;
+        z-index: 24;
         display: none;
         background: transparent;
       }
-      @media (max-width: 768px) {
-        body.drawer-open #drawer-backdrop {
-          display: block;
-        }
+      body.drawer-open #drawer-backdrop {
+        display: block;
       }
 
-      /* Mobile Apple Liquid Glass Touch Controls (identical clean joystick in both portrait & landscape) */
-      @media (max-width: 768px) {
+      /* Unified Apple Liquid Glass Mobile Touch Controls (identical in BOTH portrait & landscape) */
+      #joy-zone {
+        position: fixed !important;
+        bottom: 24px !important;
+        left: 18px !important;
+        top: auto !important;
+        right: auto !important;
+        transform: none !important;
+        width: 118px !important;
+        height: 118px !important;
+        border-radius: 50% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        touch-action: none !important;
+        backdrop-filter: blur(22px) saturate(190%) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
+        background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22) 0%, rgba(10, 16, 30, 0.56) 72%) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.36) !important;
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.42), 0 14px 32px rgba(10, 18, 34, 0.42) !important;
+      }
+      #joy-knob {
+        width: 48px !important;
+        height: 48px !important;
+        background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.92), rgba(56, 189, 248, 0.85) 55%, rgba(10, 132, 255, 0.92)) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+        box-shadow: 0 6px 18px rgba(10, 132, 255, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.85) !important;
+      }
+      .mobile-actions {
+        bottom: 24px !important;
+        right: 16px !important;
+        gap: 9px !important;
+      }
+      .mob-btn {
+        width: 78px !important;
+        height: 44px !important;
+        border-radius: 999px !important;
+        backdrop-filter: blur(24px) saturate(195%) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+        background: var(--lg-sheen), var(--lg-surface-strong) !important;
+        border: 1px solid rgba(255, 255, 255, 0.30) !important;
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38), 0 10px 24px rgba(10, 18, 34, 0.38) !important;
+        color: #ffffff !important;
+        letter-spacing: 0.2px;
+        transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+      }
+      .mob-btn:active { transform: scale(0.93); }
+      .mob-btn.active {
+        background: var(--lg-accent-grad) !important;
+        border-color: rgba(255, 255, 255, 0.55) !important;
+        box-shadow: var(--lg-accent-glow) !important;
+      }
+
+      @media (max-width: 900px) {
         .panel {
           width: min(390px, calc(100vw - 72px)) !important;
         }
@@ -590,71 +644,18 @@ function injectEnhancedStylesAndFooter() {
           transform: translateY(-16px);
         }
         #hud-mode-text { display: none; }
-        #joy-zone {
-          position: fixed !important;
-          bottom: 24px !important;
-          left: 18px !important;
-          top: auto !important;
-          right: auto !important;
-          transform: none !important;
-          width: 118px !important;
-          height: 118px !important;
-          border-radius: 50% !important;
-          display: flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-          touch-action: none !important;
-          backdrop-filter: blur(22px) saturate(190%) !important;
-          -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
-          background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.24) 0%, rgba(18, 26, 42, 0.44) 72%) !important;
-          border: 1.5px solid rgba(255, 255, 255, 0.38) !important;
-          box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 14px 32px rgba(10, 18, 34, 0.36) !important;
-        }
-        #joy-knob {
-          width: 48px !important;
-          height: 48px !important;
-          background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.92), rgba(56, 189, 248, 0.85) 55%, rgba(10, 132, 255, 0.92)) !important;
-          border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
-          box-shadow: 0 6px 18px rgba(10, 132, 255, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.85) !important;
-        }
-        .mobile-actions {
-          bottom: 24px !important;
-          right: 16px !important;
-          gap: 9px !important;
-        }
-        .mob-btn {
-          width: 78px !important;
-          height: 44px !important;
-          border-radius: 999px !important;
-          backdrop-filter: blur(24px) saturate(195%) !important;
-          -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
-          background: var(--lg-sheen), var(--lg-surface-strong) !important;
-          border: 1px solid rgba(255, 255, 255, 0.34) !important;
-          box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 10px 24px rgba(10, 18, 34, 0.34) !important;
-          color: #ffffff !important;
-          letter-spacing: 0.2px;
-          transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
-        }
-        .mob-btn:active { transform: scale(0.93); }
-        .mob-btn.active {
-          background: var(--lg-accent-grad) !important;
-          border-color: rgba(255, 255, 255, 0.55) !important;
-          box-shadow: var(--lg-accent-glow) !important;
-        }
       }
 
-      /* Low-End / Lite Mode: disable expensive full-screen backdrop blur over WebGL */
-      body.low-end .panel,
-      body.low-end .collapse-btn,
-      body.low-end #mobile-nav-hud,
-      body.low-end #live-nav-card,
-      body.low-end #joy-zone,
-      body.low-end .mob-btn,
-      body.low-end #char-loading-pill {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        background: rgba(15, 23, 42, 0.9) !important;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+      /* Lite Mode keeps the exact same dark Liquid Glass look with a lighter GPU blur radius */
+      body.lite-mode .panel,
+      body.lite-mode .collapse-btn,
+      body.lite-mode #mobile-nav-hud,
+      body.lite-mode #live-nav-card,
+      body.lite-mode #joy-zone,
+      body.lite-mode .mob-btn,
+      body.lite-mode #char-loading-pill {
+        backdrop-filter: blur(12px) saturate(150%) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
       }
 
       #char-loading-pill {
@@ -984,6 +985,9 @@ function setDrawerCollapsed(collapsed) {
   drawerWrap.classList.toggle('collapsed', drawerCollapsed);
   drawerToggleBtn.textContent = drawerCollapsed ? '▶' : '◀';
   document.body.classList.toggle('drawer-open', !drawerCollapsed);
+  if (!drawerCollapsed && document.pointerLockElement) {
+    document.exitPointerLock();
+  }
 }
 setDrawerCollapsed(drawerCollapsed);
 
@@ -993,15 +997,13 @@ if (!drawerBackdropEl) {
   drawerBackdropEl.id = 'drawer-backdrop';
   document.body.appendChild(drawerBackdropEl);
 }
-drawerBackdropEl.addEventListener('click', () => {
-  if (!drawerCollapsed) setDrawerCollapsed(true);
-});
-drawerBackdropEl.addEventListener('touchstart', (e) => {
+drawerBackdropEl.addEventListener('pointerdown', (e) => {
   if (!drawerCollapsed) {
     e.preventDefault();
+    e.stopPropagation();
     setDrawerCollapsed(true);
   }
-}, { passive: false });
+});
 
 drawerToggleBtn.addEventListener('click', () => {
   setDrawerCollapsed(!drawerCollapsed);
@@ -1019,25 +1021,28 @@ function getResponsiveFov() {
 const camera = new THREE.PerspectiveCamera(getResponsiveFov(), window.innerWidth / window.innerHeight, 0.2, isMobile ? 900 : 1400);
 const renderer = new THREE.WebGLRenderer({
   antialias: !isMobile,
-  powerPreference: isLowEnd ? 'low-power' : 'high-performance'
+  powerPreference: 'high-performance'
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+renderer.shadowMap.enabled = !isMobile;
 
 function applyLiteModeState(enabled) {
   liteMode = enabled;
-  document.body.classList.toggle('low-end', liteMode);
+  document.body.classList.toggle('lite-mode', liteMode);
   if (hudLiteBtn) {
     hudLiteBtn.classList.toggle('active', liteMode);
     hudLiteBtn.textContent = liteMode ? 'Lite: ON' : 'Lite';
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
-  renderer.shadowMap.enabled = !isMobile && !liteMode;
-  if (typeof inactiveFloorsGroup !== 'undefined') {
-    inactiveFloorsGroup.visible = !liteMode && (currentFloorMode === 'all' && !ghostWalls);
-  }
-  if (typeof groundGroup !== 'undefined' && isMobile) {
-    groundGroup.visible = !liteMode;
+  // Performance-only adjustments: keep all visual details, shadow/atrium floors, courtyard, and shaders identical
+  renderer.setPixelRatio(liteMode ? 1 : Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+  const useShadowMap = !isMobile && !liteMode;
+  renderer.shadowMap.enabled = useShadowMap;
+  sunLight.castShadow = useShadowMap;
+  if (liteMode) {
+    for (const loadedKey of Object.keys(charRigDataByKey)) {
+      if (loadedKey !== selectedChar) disposeCharacterGlb(loadedKey);
+    }
   }
 }
 if (hudLiteBtn) {
@@ -1045,10 +1050,9 @@ if (hudLiteBtn) {
   hudLiteBtn.textContent = liteMode ? 'Lite: ON' : 'Lite';
   hudLiteBtn.addEventListener('click', () => {
     applyLiteModeState(!liteMode);
-    showFloorTransitionToast(liteMode ? 'Lite Mode ON (Max FPS)' : 'Lite Mode OFF (Full Visuals)');
+    showFloorTransitionToast(liteMode ? 'Lite Mode ON (Performance Boost)' : 'Lite Mode OFF (Standard)');
   });
 }
-renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.96;
@@ -1226,18 +1230,8 @@ function createPlasterBumpTexture() {
 }
 const plasterBumpTex = createPlasterBumpTexture();
 
-function createFloorRing(radiusInner, radiusOuter, colorHex) {
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(radiusInner, radiusOuter, 32),
-    new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide })
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.04;
-  return ring;
-}
-
 // Lightweight empty anchor groups until each rigged .glb finishes loading (no old shape models ever shown)
-function createEmptyAvatarAnchor(eyeHeight = 2.4) {
+function createEmptyAvatarAnchor(eyeHeight = 4.32) {
   const root = new THREE.Group();
   root.visible = false;
   root.userData = { eyeHeight };
@@ -1257,14 +1251,16 @@ for (const av of Object.values(avatarsByKey)) {
   scene.add(av);
 }
 
-// Lazy-load rigged animated .glb characters from ./characters/ (supports Draco + Meshopt)
+// Single shared Draco + Meshopt loader pool for both final.glb and animated characters
 const charRigDataByKey = {};
 const charLoadPromises = {};
 
-const charDracoLoader = new DRACOLoader();
-charDracoLoader.setDecoderPath('https://unpkg.com/three@0.169.0/examples/jsm/libs/draco/');
-const charGltfLoader = new GLTFLoader();
-charGltfLoader.setDRACOLoader(charDracoLoader);
+const sharedDracoLoader = new DRACOLoader();
+sharedDracoLoader.setDecoderPath('https://unpkg.com/three@0.169.0/examples/jsm/libs/draco/');
+sharedDracoLoader.setWorkerLimit(2);
+
+const sharedGltfLoader = new GLTFLoader();
+sharedGltfLoader.setDRACOLoader(sharedDracoLoader);
 
 let meshoptInitPromise = null;
 function ensureMeshoptDecoder() {
@@ -1272,7 +1268,7 @@ function ensureMeshoptDecoder() {
     meshoptInitPromise = import('three/addons/libs/meshopt_decoder.module.js')
       .then((mod) => {
         if (mod && mod.MeshoptDecoder) {
-          charGltfLoader.setMeshoptDecoder(mod.MeshoptDecoder);
+          sharedGltfLoader.setMeshoptDecoder(mod.MeshoptDecoder);
         }
       })
       .catch(() => {});
@@ -1317,7 +1313,7 @@ function disposeCharacterGlb(key) {
   // Restore lightweight empty group placeholder so position/rotation copy still works
   const placeholder = new THREE.Group();
   placeholder.visible = false;
-  placeholder.userData = { eyeHeight: CHARACTER_GLB_CONFIG[key]?.eyeHeight || 2.4 };
+  placeholder.userData = { eyeHeight: CHARACTER_GLB_CONFIG[key]?.eyeHeight || 4.32 };
   scene.add(placeholder);
   avatarsByKey[key] = placeholder;
 }
@@ -1328,21 +1324,24 @@ function loadCharacterGlb(key) {
   if (charRigDataByKey[key]) return Promise.resolve(charRigDataByKey[key]);
   if (charLoadPromises[key]) return charLoadPromises[key];
 
-
+  // In Lite Mode, dispose inactive cached characters when switching to keep RAM low
+  if (liteMode) {
+    for (const loadedKey of Object.keys(charRigDataByKey)) {
+      if (loadedKey !== key) disposeCharacterGlb(loadedKey);
+    }
+  }
 
   charLoadPromises[key] = (async () => {
     try {
       await ensureMeshoptDecoder();
-      const gltf = await charGltfLoader.loadAsync(cfg.file);
+      const gltf = await sharedGltfLoader.loadAsync(cfg.file);
       const glbModel = gltf.scene;
       const prevAvatar = avatarsByKey[key];
-      const meta = getCharMeta(key);
-      const ring = prevAvatar?.userData?.ring || createFloorRing(0.86, 1.2, meta.ringColor);
 
       glbModel.traverse((child) => {
         if (child.isMesh) {
-          child.castShadow = !isMobile;
-          child.receiveShadow = !isMobile;
+          child.castShadow = !isMobile && !liteMode;
+          child.receiveShadow = !isMobile && !liteMode;
         }
       });
 
@@ -1356,16 +1355,12 @@ function loadCharacterGlb(key) {
 
       const charRoot = new THREE.Group();
       charRoot.add(glbModel);
-      if (ring.parent) ring.parent.remove(ring);
-      charRoot.add(ring);
 
       const mixer = new THREE.AnimationMixer(glbModel);
       const rawActions = {};
       for (const clip of gltf.animations) {
         rawActions[clip.name] = mixer.clipAction(clip);
       }
-
-      console.log(`[GeoMSRIT] Loaded ${key} (${cfg.file}) clips:`, Object.keys(rawActions));
 
       const mapped = {
         idle:   findClipAction(rawActions, ['idle', 'stand', 'breath']) || Object.values(rawActions)[0] || null,
@@ -1386,7 +1381,6 @@ function loadCharacterGlb(key) {
       }
 
       charRoot.userData = {
-        ring,
         eyeHeight: cfg.eyeHeight,
         glbKey: key
       };
@@ -1487,6 +1481,8 @@ let lastVisKey = '';
 
 const meshEntries = [];
 const buildingMeshes = [];
+const buildingMeshBounds = [];
+const _nearbyMeshes = [];
 const doorSignEntries = [];
 const stairWorldPositions = [];
 
@@ -1512,10 +1508,10 @@ const roamState = {
 const raycaster = new THREE.Raycaster();
 
 const camConfig = {
-  mobileDistanceWalk: 5.2,
-  mobileDistanceSprint: 5.9,
-  mobileShoulderRight: 0.36,
-  desktopDistance: 5.6,
+  mobileDistanceWalk: 7.4,
+  mobileDistanceSprint: 8.4,
+  mobileShoulderRight: 0.48,
+  desktopDistance: 7.8,
   autoAlignDelayDesktopMove: 1.5,
   autoAlignDelayDesktopReverse: 2.0,
   autoAlignDelayMobileMove: 0.08,
@@ -1683,22 +1679,42 @@ function getObjectCategory(obj) {
   return 'building';
 }
 
+const enhancedMatCache = new Map();
+const ghostMatCache = new Map();
+
+function getCachedGhostMaterial(enhancedMat) {
+  let ghost = ghostMatCache.get(enhancedMat);
+  if (!ghost) {
+    ghost = enhancedMat.clone();
+    ghost.transparent = true;
+    ghost.opacity = 0.24;
+    ghost.depthWrite = false;
+    ghostMatCache.set(enhancedMat, ghost);
+  }
+  return ghost;
+}
+
 function enhanceBuildingMaterial(mat, category = 'building') {
   if (!mat || !mat.isMeshStandardMaterial) return mat;
   if (category === 'lift') return mat;
 
-
+  const cacheKey = `${mat.uuid}|${category}`;
+  const cached = enhancedMatCache.get(cacheKey);
+  if (cached) return cached;
 
   if (mat.metalness > 0.45) {
-    mat.metalness = Math.max(mat.metalness, 0.52);
-    mat.roughness = Math.min(mat.roughness, 0.36);
-    mat.needsUpdate = true;
-    return mat;
+    const metalMat = mat.clone();
+    metalMat.metalness = Math.max(metalMat.metalness, 0.52);
+    metalMat.roughness = Math.min(metalMat.roughness, 0.36);
+    metalMat.needsUpdate = true;
+    enhancedMatCache.set(cacheKey, metalMat);
+    return metalMat;
   }
 
   if (category === 'stair') {
     const stairMat = mat.clone();
     stairMat.roughness = 0.78;
+    stairMat.customProgramCacheKey = () => 'geomsrit-stair-v1';
     stairMat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vStairNormal;')
@@ -1717,14 +1733,17 @@ function enhanceBuildingMaterial(mat, category = 'building') {
         );
     };
     stairMat.needsUpdate = true;
+    enhancedMatCache.set(cacheKey, stairMat);
     return stairMat;
   }
 
-  mat.bumpMap = plasterBumpTex;
-  mat.bumpScale = 0.06;
-  mat.roughness = Math.max(mat.roughness, 0.85);
+  const archMat = mat.clone();
+  archMat.bumpMap = plasterBumpTex;
+  archMat.bumpScale = 0.06;
+  archMat.roughness = Math.max(archMat.roughness, 0.85);
+  archMat.customProgramCacheKey = () => 'geomsrit-arch-v1';
 
-  mat.onBeforeCompile = (shader) => {
+  archMat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -1790,8 +1809,9 @@ function enhanceBuildingMaterial(mat, category = 'building') {
         }`
       );
   };
-  mat.needsUpdate = true;
-  return mat;
+  archMat.needsUpdate = true;
+  enhancedMatCache.set(cacheKey, archMat);
+  return archMat;
 }
 
 function buildInactiveAtriumFloors(model, floorSplitY, center) {
@@ -1865,6 +1885,8 @@ function buildInactiveAtriumFloors(model, floorSplitY, center) {
       }
     });
     clone.position.y += yOffset;
+    clone.updateMatrixWorld(true);
+    clone.traverse((obj) => { obj.matrixAutoUpdate = false; });
     inactiveFloorsGroup.add(clone);
   };
 
@@ -1878,7 +1900,15 @@ function buildCourtyardGarden(center, groundY) {
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4c35, roughness: 0.9 });
   const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.85 });
   const leafBrightMat = new THREE.MeshStandardMaterial({ color: 0x40916c, roughness: 0.85 });
-  const flowerColors = [0xf43f5e, 0xfbbf24, 0xc084fc, 0x38bdf8];
+  const flowerMats = [0xf43f5e, 0xfbbf24, 0xc084fc, 0x38bdf8].map(
+    (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.6 })
+  );
+
+  // Shared geometries cut VRAM & startup cost with zero visual difference
+  const trunkGeo = new THREE.CylinderGeometry(0.45, 0.75, 1, 7);
+  const frondGeo = new THREE.ConeGeometry(2.6, 7.5, 5);
+  const bushGeo = new THREE.DodecahedronGeometry(1, 0);
+  const flowerGeo = new THREE.SphereGeometry(0.55, 8, 8);
 
   const cx = center.x;
   const cz = center.z;
@@ -1891,12 +1921,13 @@ function buildCourtyardGarden(center, groundY) {
 
     const plant = new THREE.Group();
     const h = 7 + (i % 4) * 2.5;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, h, 7), trunkMat);
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+    trunk.scale.y = h;
     trunk.position.y = h / 2;
     plant.add(trunk);
 
     for (let f = 0; f < 6; f++) {
-      const frond = new THREE.Mesh(new THREE.ConeGeometry(2.6, 7.5, 5), f % 2 ? leafDarkMat : leafBrightMat);
+      const frond = new THREE.Mesh(frondGeo, f % 2 ? leafDarkMat : leafBrightMat);
       frond.position.y = h + 0.6;
       frond.rotation.z = 1.05;
       frond.rotation.y = (f / 6) * Math.PI * 2;
@@ -1911,21 +1942,15 @@ function buildCourtyardGarden(center, groundY) {
   for (let i = 0; i < 45; i++) {
     const gx = cx + (Math.random() - 0.5) * 90;
     const gz = cz + (Math.random() - 0.5) * 90;
+    const r = 1.4 + Math.random() * 1.4;
 
-    const bush = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(1.4 + Math.random() * 1.4, 0),
-      i % 2 ? leafDarkMat : leafBrightMat
-    );
+    const bush = new THREE.Mesh(bushGeo, i % 2 ? leafDarkMat : leafBrightMat);
     bush.position.set(gx, groundY + 0.8, gz);
-    bush.scale.y = 0.65;
+    bush.scale.set(r, r * 0.65, r);
     gardenGroup.add(bush);
 
     if (i % 3 === 0) {
-      const fMat = new THREE.MeshStandardMaterial({
-        color: flowerColors[i % flowerColors.length],
-        roughness: 0.6
-      });
-      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), fMat);
+      const flower = new THREE.Mesh(flowerGeo, flowerMats[i % flowerMats.length]);
       flower.position.set(gx + 0.6, groundY + 1.8, gz - 0.4);
       gardenGroup.add(flower);
     }
@@ -1944,6 +1969,8 @@ function buildCourtyardGarden(center, groundY) {
   fogDisc.position.set(cx, groundY + 12, cz);
   gardenGroup.add(fogDisc);
 
+  gardenGroup.updateMatrixWorld(true);
+  gardenGroup.traverse((obj) => { obj.matrixAutoUpdate = false; });
   groundGroup.add(gardenGroup);
 }
 
@@ -2193,7 +2220,7 @@ if (spawn5Btn) spawn5Btn.addEventListener('click', () => spawnPlayerAtFloorFront
 if (spawn6Btn) spawn6Btn.addEventListener('click', () => spawnPlayerAtFloorFront('6'));
 
 renderer.domElement.addEventListener('click', () => {
-  if (!isMobile && appMode === 'roam' && document.pointerLockElement !== renderer.domElement) {
+  if (!isMobile && drawerCollapsed && appMode === 'roam' && document.pointerLockElement !== renderer.domElement) {
     renderer.domElement.requestPointerLock();
   }
 });
@@ -2213,116 +2240,125 @@ window.addEventListener('mousemove', (e) => {
   }
 });
 
-const dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath('https://unpkg.com/three@0.169.0/examples/jsm/libs/draco/');
+// Load building with both Draco & Meshopt support, and start default character download in parallel
+(async () => {
+  await ensureMeshoptDecoder();
+  if (CHARACTER_GLB_CONFIG[selectedChar] && !charRigDataByKey[selectedChar]) {
+    loadCharacterGlb(selectedChar);
+  }
 
-const loader = new GLTFLoader();
-loader.setDRACOLoader(dracoLoader);
+  sharedGltfLoader.load(
+    MODEL_FILE,
+    (gltf) => {
+      const model = gltf.scene;
+      scene.add(model);
+      model.updateMatrixWorld(true);
 
-loader.load(
-  MODEL_FILE,
-  (gltf) => {
-    const model = gltf.scene;
-    scene.add(model);
-    model.updateMatrixWorld(true);
+      model.traverse((obj) => {
+        if (NODE_COORDS[obj.name]) {
+          const pos = new THREE.Vector3();
+          obj.getWorldPosition(pos);
+          worldNodes[obj.name] = pos;
+          obj.visible = false;
+        }
+      });
 
-    model.traverse((obj) => {
-      if (NODE_COORDS[obj.name]) {
-        const pos = new THREE.Vector3();
-        obj.getWorldPosition(pos);
-        worldNodes[obj.name] = pos;
-        obj.visible = false;
+      stairWorldPositions.length = 0;
+      for (const [name, pos] of Object.entries(worldNodes)) {
+        if (name.startsWith('HS')) stairWorldPositions.push(pos);
       }
-    });
 
-    stairWorldPositions.length = 0;
-    for (const [name, pos] of Object.entries(worldNodes)) {
-      if (name.startsWith('HS')) stairWorldPositions.push(pos);
-    }
+      buildingMeshes.length = 0;
+      buildingMeshBounds.length = 0;
+      const mBox = new THREE.Box3();
+      const mCenter = new THREE.Vector3();
+      const mSize = new THREE.Vector3();
 
-    model.traverse((obj) => {
-      if (obj.isMesh) {
-        obj.castShadow = !isMobile;
-        obj.receiveShadow = !isMobile;
+      model.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = !isMobile && !liteMode;
+          obj.receiveShadow = !isMobile && !liteMode;
 
-        const mBox = new THREE.Box3().setFromObject(obj);
-        const mCenter = mBox.getCenter(new THREE.Vector3());
-        const mSize = mBox.getSize(new THREE.Vector3());
-        const yCenter = mCenter.y;
+          mBox.setFromObject(obj);
+          mBox.getCenter(mCenter);
+          mBox.getSize(mSize);
+          const yCenter = mCenter.y;
 
-        let category = getObjectCategory(obj);
-        if (category === 'building' && mSize.x < 24 && mSize.z < 24 && mSize.y > 0.6) {
-          for (const nPos of stairWorldPositions) {
-            const dx = mCenter.x - nPos.x;
-            const dz = mCenter.z - nPos.z;
-            if (dx * dx + dz * dz < 11 * 11) {
-              category = 'stair';
-              break;
+          let category = getObjectCategory(obj);
+          if (category === 'building' && mSize.x < 24 && mSize.z < 24 && mSize.y > 0.6) {
+            for (const nPos of stairWorldPositions) {
+              const dx = mCenter.x - nPos.x;
+              const dz = mCenter.z - nPos.z;
+              if (dx * dx + dz * dz < 11 * 11) {
+                category = 'stair';
+                break;
+              }
             }
           }
+
+          const origMats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          const mats = origMats.map((m) => enhanceBuildingMaterial(m, category));
+          obj.material = mats.length === 1 ? mats[0] : mats;
+
+          const ghostMats = mats.map((m) => getCachedGhostMaterial(m));
+
+          meshEntries.push({
+            mesh: obj,
+            baseMaterial: mats.length === 1 ? mats[0] : mats,
+            ghostMaterial: ghostMats.length === 1 ? ghostMats[0] : ghostMats,
+            yCenter
+          });
+          buildingMeshes.push(obj);
+          buildingMeshBounds.push({
+            mesh: obj,
+            minX: mBox.min.x,
+            maxX: mBox.max.x,
+            minY: mBox.min.y,
+            maxY: mBox.max.y,
+            minZ: mBox.min.z,
+            maxZ: mBox.max.z
+          });
         }
+      });
 
-        const origMats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        const mats = origMats.map((m) => enhanceBuildingMaterial(m, category));
-        obj.material = mats.length === 1 ? mats[0] : mats;
+      const box = new THREE.Box3().setFromObject(model);
+      box.getCenter(modelCenter);
+      box.getSize(modelSize);
 
-        const ghostMats = mats.map((m) => {
-          const clone = m.clone();
-          clone.transparent = true;
-          clone.opacity = 0.24;
-          clone.depthWrite = false;
-          return clone;
-        });
+      const floorSplitY = modelCenter.y + modelSize.y * 0.08;
+      buildInactiveAtriumFloors(model, floorSplitY, modelCenter);
 
-        meshEntries.push({
-          mesh: obj,
-          baseMaterial: mats.length === 1 ? mats[0] : mats,
-          ghostMaterial: ghostMats.length === 1 ? ghostMats[0] : ghostMats,
-          yCenter
-        });
-        buildingMeshes.push(obj);
-      }
-    });
+      // Freeze static building matrices now that world transforms & atrium clones are finalized
+      model.traverse((obj) => { obj.matrixAutoUpdate = false; });
 
-    const box = new THREE.Box3().setFromObject(model);
-    box.getCenter(modelCenter);
-    box.getSize(modelSize);
+      const groundY = box.min.y - 2 * FLOOR_HEIGHT - 0.2;
+      const planeSize = Math.max(modelSize.x, modelSize.z) * 2.6;
 
-    const floorSplitY = modelCenter.y + modelSize.y * 0.08;
-    buildInactiveAtriumFloors(model, floorSplitY, modelCenter);
+      const groundMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(planeSize, planeSize),
+        new THREE.MeshStandardMaterial({ color: 0x6b7c6e, roughness: 0.95, metalness: 0.02 })
+      );
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.set(modelCenter.x, groundY, modelCenter.z);
+      groundMesh.receiveShadow = !isMobile && !liteMode;
+      groundMesh.updateMatrix();
+      groundMesh.matrixAutoUpdate = false;
+      groundGroup.add(groundMesh);
 
-    const groundY = box.min.y - 2 * FLOOR_HEIGHT - 0.2;
-    const planeSize = Math.max(modelSize.x, modelSize.z) * 2.6;
+      buildCourtyardGarden(modelCenter, groundY);
+      buildDoorSigns();
 
-    const groundMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(planeSize, planeSize),
-      new THREE.MeshStandardMaterial({ color: 0x6b7c6e, roughness: 0.95, metalness: 0.02 })
-    );
-    groundMesh.rotation.x = -Math.PI / 2;
-    groundMesh.position.set(modelCenter.x, groundY, modelCenter.z);
-    groundMesh.receiveShadow = !isMobile;
-    groundGroup.add(groundMesh);
-
-    buildCourtyardGarden(modelCenter, groundY);
-
-    buildDoorSigns();
-    // Free building Draco WASM worker memory now that final.glb is loaded
-    dracoLoader.dispose();
-
-    // Start directly on Free Roam when the website opens & load default character GLB
-    setAppMode('roam');
-    if (CHARACTER_GLB_CONFIG[selectedChar] && !charRigDataByKey[selectedChar]) {
-      loadCharacterGlb(selectedChar);
+      // Start directly on Free Roam when the website opens
+      setAppMode('roam');
+      outputEl.innerHTML = `<div class="meta">Apex Block Ready — Free Roam</div>Walk around Floor 3 &amp; Floor 4 or switch to <strong>Guided Route</strong> in the menu.`;
+    },
+    undefined,
+    (err) => {
+      console.error(err);
+      outputEl.textContent = `Could not load ${MODEL_FILE}. Make sure final.glb is in the same folder.`;
     }
-
-    outputEl.innerHTML = `<div class="meta">Apex Block Ready — Free Roam</div>Walk around Floor 3 &amp; Floor 4 or switch to <strong>Guided Route</strong> in the menu.`;
-  },
-  undefined,
-  (err) => {
-    console.error(err);
-    outputEl.textContent = `Could not load ${MODEL_FILE}. Make sure final.glb is in the same folder.`;
-  }
-);
+  );
+})();
 
 function buildStairAwarePoints(route) {
   return route.map((name) => {
@@ -2728,63 +2764,74 @@ function shortestAngleDiff(current, target) {
   return diff - Math.PI;
 }
 
-function animateLimbs(group, isMoving, elapsed, speedMult = 1, dt = 0.016, stateHint = {}) {
+function animateLimbs(group, isMoving, speedMult = 1, dt = 0.016, stateHint = {}) {
   const glbKey = group.userData?.glbKey;
   const rigData = glbKey ? charRigDataByKey[glbKey] : null;
-  if (rigData) {
-    const { mixer, mapped } = rigData;
-    let next = mapped.idle;
-    if (stateHint.jumping && mapped.jump) next = mapped.jump;
-    else if (isMoving && stateHint.sprinting && mapped.sprint) next = mapped.sprint;
-    else if (isMoving && mapped.walk) next = mapped.walk;
-    else if (isMoving && mapped.sprint) next = mapped.sprint;
+  if (!rigData) return;
 
-    if (next && next !== rigData.activeAction) {
-      next.reset().setEffectiveTimeScale(speedMult).setEffectiveWeight(1).play();
-      if (rigData.activeAction) {
-        next.crossFadeFrom(rigData.activeAction, 0.14, true);
-      }
-      rigData.activeAction = next;
-    }
+  const { mixer, mapped } = rigData;
+  let next = mapped.idle;
+  if (stateHint.jumping && mapped.jump) next = mapped.jump;
+  else if (isMoving && stateHint.sprinting && mapped.sprint) next = mapped.sprint;
+  else if (isMoving && mapped.walk) next = mapped.walk;
+  else if (isMoving && mapped.sprint) next = mapped.sprint;
+
+  if (next && next !== rigData.activeAction) {
+    next.reset().setEffectiveTimeScale(speedMult).setEffectiveWeight(1).play();
     if (rigData.activeAction) {
-      rigData.activeAction.setEffectiveTimeScale(isMoving ? speedMult : 1);
+      next.crossFadeFrom(rigData.activeAction, 0.14, true);
     }
-    mixer.update(dt);
-    return;
+    rigData.activeAction = next;
   }
-
-  const { body, leftArm, rightArm, leftLeg, rightLeg, cape, cloak, sparkRing } = group.userData;
-  if (!leftArm) return;
-
-  if (sparkRing) {
-    sparkRing.rotation.z = elapsed * 4.5;
+  if (rigData.activeAction) {
+    rigData.activeAction.setEffectiveTimeScale(isMoving ? speedMult : 1);
   }
+  mixer.update(dt);
+}
 
-  if (isMoving) {
-    const swing = Math.sin(elapsed * 9.5 * speedMult) * 0.58;
-    leftArm.rotation.x = swing;
-    rightArm.rotation.x = -swing;
-    leftLeg.rotation.x = -swing;
-    rightLeg.rotation.x = swing;
-    if (body) {
-      body.position.y = Math.abs(Math.sin(elapsed * 9.5 * speedMult)) * 0.14;
+// Pre-allocated scratch vectors to eliminate per-frame garbage collection stutters
+const _downDir = new THREE.Vector3(0, -1, 0);
+const _rayOrigin = new THREE.Vector3();
+const _fwdVec = new THREE.Vector3();
+const _rightVec = new THREE.Vector3();
+const _moveVec = new THREE.Vector3();
+const _sideVec = new THREE.Vector3();
+const _faceNorm = new THREE.Vector3();
+const _eyePos = new THREE.Vector3();
+const _lookDir = new THREE.Vector3();
+const _camBackDir = new THREE.Vector3();
+const _shoulderPivot = new THREE.Vector3();
+const _desiredCamPos = new THREE.Vector3();
+const _aheadPoint = new THREE.Vector3();
+const _navPivot = new THREE.Vector3();
+const _navBehind = new THREE.Vector3();
+const _navLook = new THREE.Vector3();
+const _navViewDir = new THREE.Vector3();
+
+// Spatial AABB pre-filter: tests only building meshes whose bounds overlap the local ray volume
+function collectNearbyMeshesXZ(x, z, padXZ, minY, maxY) {
+  _nearbyMeshes.length = 0;
+  for (let i = 0; i < buildingMeshBounds.length; i++) {
+    const b = buildingMeshBounds[i];
+    if (
+      b.maxX >= x - padXZ && b.minX <= x + padXZ &&
+      b.maxZ >= z - padXZ && b.minZ <= z + padXZ &&
+      b.maxY >= minY && b.minY <= maxY
+    ) {
+      _nearbyMeshes.push(b.mesh);
     }
-    if (cape) cape.rotation.x = 0.28 + Math.sin(elapsed * 11 * speedMult) * 0.08;
-    if (cloak) cloak.rotation.x = 0.34 + Math.sin(elapsed * 11 * speedMult) * 0.09;
-  } else {
-    leftArm.rotation.x = 0;
-    rightArm.rotation.x = 0;
-    leftLeg.rotation.x = 0;
-    rightLeg.rotation.x = 0;
-    if (body) body.position.y = 0;
-    if (cape) cape.rotation.x = 0.16;
-    if (cloak) cloak.rotation.x = 0.22;
   }
+  return _nearbyMeshes;
 }
 
 function sampleGroundHeight(x, z, refY) {
-  raycaster.set(new THREE.Vector3(x, refY + 3.0, z), new THREE.Vector3(0, -1, 0));
-  const gHits = raycaster.intersectObjects(buildingMeshes, false);
+  const candidates = collectNearbyMeshesXZ(x, z, 0.2, refY - 22.0, refY + 3.4);
+  if (candidates.length === 0) return null;
+  _rayOrigin.set(x, refY + 3.2, z);
+  raycaster.set(_rayOrigin, _downDir);
+  raycaster.far = 26.0;
+  const gHits = raycaster.intersectObjects(candidates, false);
+  raycaster.far = Infinity;
   return gHits.length > 0 ? gHits[0].point.y : null;
 }
 
@@ -2797,7 +2844,7 @@ function isNearAnyStair(pos) {
   return false;
 }
 
-function updateFreeRoam(dt, elapsed) {
+function updateFreeRoam(dt) {
   if (buildingMeshes.length === 0) return;
 
   const avatar = getActiveAvatar();
@@ -2836,56 +2883,73 @@ function updateFreeRoam(dt, elapsed) {
   }
 
   const moveBasisYaw = roamState.reverseLatch.active ? roamState.reverseLatch.basisYaw : roamState.yaw;
-  const forward = new THREE.Vector3(-Math.sin(moveBasisYaw), 0, -Math.cos(moveBasisYaw));
-  const right = new THREE.Vector3(Math.cos(moveBasisYaw), 0, -Math.sin(moveBasisYaw));
+  _fwdVec.set(-Math.sin(moveBasisYaw), 0, -Math.cos(moveBasisYaw));
+  _rightVec.set(Math.cos(moveBasisYaw), 0, -Math.sin(moveBasisYaw));
 
-  const move = new THREE.Vector3();
-  if (Math.abs(rawFwd) > 0.001) move.addScaledVector(forward, rawFwd);
-  if (Math.abs(rawRight) > 0.001) move.addScaledVector(right, rawRight);
+  _moveVec.set(0, 0, 0);
+  if (Math.abs(rawFwd) > 0.001) _moveVec.addScaledVector(_fwdVec, rawFwd);
+  if (Math.abs(rawRight) > 0.001) _moveVec.addScaledVector(_rightVec, rawRight);
 
-  const isMoving = move.lengthSq() > 0.001;
+  const isMoving = _moveVec.lengthSq() > 0.001;
   const isSprinting = keysPressed.has('shift') || mobileSprint;
   const speed = isSprinting ? ROAM_SPRINT_SPEED : ROAM_WALK_SPEED;
   const onStairs = isNearAnyStair(roamState.pos);
 
   if (isMoving) {
-    move.normalize();
+    _moveVec.normalize();
 
-    const side = new THREE.Vector3(-move.z, 0, move.x);
+    _sideVec.set(-_moveVec.z, 0, _moveVec.x);
     let blocked = false;
-    const lateralOffsets = [0, -0.52, 0.52];
-    const checkHeights = onStairs ? [1.85, 2.35] : [1.55, 2.05];
+    const lateralOffsets = liteMode ? [0] : [0, -0.52, 0.52];
+    const checkHeights = onStairs ? [1.85, 2.55] : [1.55, 2.35];
+    const wallCandidates = collectNearbyMeshesXZ(
+      roamState.pos.x,
+      roamState.pos.z,
+      2.6,
+      roamState.pos.y - 0.5,
+      roamState.pos.y + 4.0
+    );
 
-    for (const h of checkHeights) {
-      if (blocked) break;
-      for (const lat of lateralOffsets) {
-        const origin = roamState.pos.clone()
-          .addScaledVector(side, lat)
-          .add(new THREE.Vector3(0, h, 0));
-        raycaster.set(origin, move);
-        const hits = raycaster.intersectObjects(buildingMeshes, false);
-        for (const hit of hits) {
-          if (hit.distance >= 0.82) break;
-          if (hit.face) {
-            const wn = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-            if (Math.abs(wn.y) > 0.45) continue;
-          }
-          blocked = true;
-          break;
-        }
+    if (wallCandidates.length > 0) {
+      raycaster.far = 0.85;
+      for (const h of checkHeights) {
         if (blocked) break;
+        for (const lat of lateralOffsets) {
+          _rayOrigin.set(
+            roamState.pos.x + _sideVec.x * lat,
+            roamState.pos.y + h,
+            roamState.pos.z + _sideVec.z * lat
+          );
+          raycaster.set(_rayOrigin, _moveVec);
+          const hits = raycaster.intersectObjects(wallCandidates, false);
+          for (const hit of hits) {
+            if (hit.distance >= 0.82) break;
+            if (hit.face) {
+              _faceNorm.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+              if (Math.abs(_faceNorm.y) > 0.45) continue;
+            }
+            blocked = true;
+            break;
+          }
+          if (blocked) break;
+        }
       }
+      raycaster.far = Infinity;
     }
 
-    const stepX = roamState.pos.x + move.x * speed * dt;
-    const stepZ = roamState.pos.z + move.z * speed * dt;
+    const stepX = roamState.pos.x + _moveVec.x * speed * dt;
+    const stepZ = roamState.pos.z + _moveVec.z * speed * dt;
 
     if (!blocked) {
       const yA = sampleGroundHeight(stepX, stepZ, roamState.pos.y);
-      const yB = sampleGroundHeight(roamState.pos.x + move.x * 1.2, roamState.pos.z + move.z * 1.2, roamState.pos.y);
-      const yC = sampleGroundHeight(roamState.pos.x + move.x * 2.0, roamState.pos.z + move.z * 2.0, roamState.pos.y);
-      const validAhead = [yA, yB, yC].filter((v) => v !== null);
-      const bestAhead = validAhead.length > 0 ? Math.max(...validAhead) : null;
+      const yB = sampleGroundHeight(roamState.pos.x + _moveVec.x * 1.2, roamState.pos.z + _moveVec.z * 1.2, roamState.pos.y);
+      const yC = liteMode
+        ? null
+        : sampleGroundHeight(roamState.pos.x + _moveVec.x * 2.0, roamState.pos.z + _moveVec.z * 2.0, roamState.pos.y);
+      let bestAhead = null;
+      if (yA !== null) bestAhead = yA;
+      if (yB !== null && (bestAhead === null || yB > bestAhead)) bestAhead = yB;
+      if (yC !== null && (bestAhead === null || yC > bestAhead)) bestAhead = yC;
 
       if (bestAhead !== null && bestAhead < -1.1) {
         blocked = true;
@@ -2907,13 +2971,11 @@ function updateFreeRoam(dt, elapsed) {
     }
 
     // Smoothly turn character toward travel direction
-    const avatarTargetYaw = Math.atan2(move.x, move.z);
+    const avatarTargetYaw = Math.atan2(_moveVec.x, _moveVec.z);
     avatar.rotation.y += shortestAngleDiff(avatar.rotation.y, avatarTargetYaw) * Math.min(1, dt * 15);
 
-    // Camera alignment to movement (non-inverted, zero-circling):
-    // Because reverse movement uses latched moveBasisYaw, desiredCamYaw stays rock-steady
-    // while roamState.yaw swings cleanly behind the character and stops!
-    const desiredCamYaw = Math.atan2(-move.x, -move.z);
+    // Camera alignment to movement (non-inverted, zero-circling)
+    const desiredCamYaw = Math.atan2(-_moveVec.x, -_moveVec.z);
 
     if (isInputReversing) {
       roamState.reverseHoldTime += dt;
@@ -2925,7 +2987,6 @@ function updateFreeRoam(dt, elapsed) {
 
     if (roamCamMode !== '1p' && roamState.manualLookCooldown <= 0) {
       if (isMobile) {
-        // Mobile: GTA Vice City back-camera behavior with fast, smooth lock-in
         if (isInputReversing && roamState.reverseHoldTime >= camConfig.autoAlignDelayMobileReverse) {
           roamState.yaw += shortestAngleDiff(roamState.yaw, desiredCamYaw) * Math.min(1, dt * 4.4);
         } else if (!isInputReversing && roamState.moveHoldTime >= camConfig.autoAlignDelayMobileMove) {
@@ -2933,8 +2994,6 @@ function updateFreeRoam(dt, elapsed) {
           roamState.yaw += shortestAngleDiff(roamState.yaw, desiredCamYaw) * Math.min(1, dt * turnGain);
         }
       } else {
-        // Desktop: keep original manual feel; only gently swing behind on latched reverse or forward-diagonal travel
-        // (avoids circling when holding pure A/D strafe or S backward)
         if (isInputReversing && roamState.reverseHoldTime >= camConfig.autoAlignDelayDesktopReverse) {
           roamState.yaw += shortestAngleDiff(roamState.yaw, desiredCamYaw) * Math.min(1, dt * 2.6);
         } else if (rawFwd > 0.15 && Math.abs(rawRight) > 0.15 && roamState.moveHoldTime >= camConfig.autoAlignDelayDesktopMove) {
@@ -2951,54 +3010,65 @@ function updateFreeRoam(dt, elapsed) {
     }
   }
 
-  roamState.velY -= 24 * dt;
-  roamState.pos.y += roamState.velY * dt;
+  // Skip heavy ground raycasts when standing completely still on a solid floor
+  if (isMoving || !roamState.grounded || Math.abs(roamState.velY) > 0.001) {
+    roamState.velY -= 24 * dt;
+    roamState.pos.y += roamState.velY * dt;
 
-  const footR = 1.25;
-  const diag = footR * 0.72;
-  const samplePoints = [
-    [roamState.pos.x, roamState.pos.z],
-    [roamState.pos.x + footR, roamState.pos.z],
-    [roamState.pos.x - footR, roamState.pos.z],
-    [roamState.pos.x, roamState.pos.z + footR],
-    [roamState.pos.x, roamState.pos.z - footR],
-    [roamState.pos.x + diag, roamState.pos.z + diag],
-    [roamState.pos.x - diag, roamState.pos.z + diag],
-    [roamState.pos.x + diag, roamState.pos.z - diag],
-    [roamState.pos.x - diag, roamState.pos.z - diag]
-  ];
-  if (isMoving) {
-    samplePoints.push([roamState.pos.x + move.x * 1.4, roamState.pos.z + move.z * 1.4]);
-  }
+    const footR = 1.25;
+    const diag = footR * 0.72;
+    const samplePoints = liteMode
+      ? [
+          [roamState.pos.x, roamState.pos.z],
+          [roamState.pos.x + footR, roamState.pos.z],
+          [roamState.pos.x - footR, roamState.pos.z],
+          [roamState.pos.x, roamState.pos.z + footR],
+          [roamState.pos.x, roamState.pos.z - footR]
+        ]
+      : [
+          [roamState.pos.x, roamState.pos.z],
+          [roamState.pos.x + footR, roamState.pos.z],
+          [roamState.pos.x - footR, roamState.pos.z],
+          [roamState.pos.x, roamState.pos.z + footR],
+          [roamState.pos.x, roamState.pos.z - footR],
+          [roamState.pos.x + diag, roamState.pos.z + diag],
+          [roamState.pos.x - diag, roamState.pos.z + diag],
+          [roamState.pos.x + diag, roamState.pos.z - diag],
+          [roamState.pos.x - diag, roamState.pos.z - diag]
+        ];
+    if (isMoving) {
+      samplePoints.push([roamState.pos.x + _moveVec.x * 1.4, roamState.pos.z + _moveVec.z * 1.4]);
+    }
 
-  const maxStepUp = onStairs ? 2.4 : 1.85;
-  let targetFloorY = null;
-  for (const [sx, sz] of samplePoints) {
-    const y = sampleGroundHeight(sx, sz, roamState.pos.y);
-    if (y !== null && y - roamState.pos.y <= maxStepUp) {
-      if (targetFloorY === null || y > targetFloorY) {
-        targetFloorY = y;
+    const maxStepUp = onStairs ? 2.4 : 1.85;
+    let targetFloorY = null;
+    for (let i = 0; i < samplePoints.length; i++) {
+      const y = sampleGroundHeight(samplePoints[i][0], samplePoints[i][1], roamState.pos.y);
+      if (y !== null && y - roamState.pos.y <= maxStepUp) {
+        if (targetFloorY === null || y > targetFloorY) {
+          targetFloorY = y;
+        }
       }
     }
-  }
 
-  if (targetFloorY !== null) {
-    targetFloorY = THREE.MathUtils.clamp(targetFloorY, -0.8, 21.4);
-    const heightDiff = targetFloorY - roamState.pos.y;
-    if (roamState.grounded && heightDiff <= maxStepUp && heightDiff >= -2.2) {
-      roamState.pos.y = THREE.MathUtils.lerp(roamState.pos.y, targetFloorY, 0.55);
-      roamState.velY = 0;
-      roamState.lastSafePos.copy(roamState.pos);
-    } else if (roamState.pos.y <= targetFloorY + 0.05 && roamState.velY <= 0) {
-      roamState.pos.y = targetFloorY;
+    if (targetFloorY !== null) {
+      targetFloorY = THREE.MathUtils.clamp(targetFloorY, -0.8, 21.4);
+      const heightDiff = targetFloorY - roamState.pos.y;
+      if (roamState.grounded && heightDiff <= maxStepUp && heightDiff >= -2.2) {
+        roamState.pos.y = THREE.MathUtils.lerp(roamState.pos.y, targetFloorY, 0.55);
+        roamState.velY = 0;
+        roamState.lastSafePos.copy(roamState.pos);
+      } else if (roamState.pos.y <= targetFloorY + 0.05 && roamState.velY <= 0) {
+        roamState.pos.y = targetFloorY;
+        roamState.velY = 0;
+        roamState.grounded = true;
+        roamState.lastSafePos.copy(roamState.pos);
+      }
+    } else if (roamState.pos.y < -1.5) {
+      roamState.pos.copy(roamState.lastSafePos);
       roamState.velY = 0;
       roamState.grounded = true;
-      roamState.lastSafePos.copy(roamState.pos);
     }
-  } else if (roamState.pos.y < -1.5) {
-    roamState.pos.copy(roamState.lastSafePos);
-    roamState.velY = 0;
-    roamState.grounded = true;
   }
 
   // Update floating HUD floor badge & subtle transition indicator
@@ -3015,92 +3085,100 @@ function updateFreeRoam(dt, elapsed) {
   }
 
   avatar.position.copy(roamState.pos);
-  syncActiveCharacterVisibility();
-  animateLimbs(avatar, isMoving, elapsed, isSprinting ? 1.5 : 1.0, dt, {
+  animateLimbs(avatar, isMoving, isSprinting ? 1.5 : 1.0, dt, {
     sprinting: isSprinting,
     jumping: !roamState.grounded
   });
 
-  const eyeHeight = avatar.userData.eyeHeight || 2.1;
-  const eyePos = new THREE.Vector3(roamState.pos.x, roamState.pos.y + eyeHeight, roamState.pos.z);
+  const eyeHeight = avatar.userData.eyeHeight || 4.32;
+  _eyePos.set(roamState.pos.x, roamState.pos.y + eyeHeight, roamState.pos.z);
 
   if (roamCamMode === '1p') {
-    camera.position.copy(eyePos);
-    const lookDir = new THREE.Vector3(
+    camera.position.copy(_eyePos);
+    _lookDir.set(
       -Math.sin(roamState.yaw) * Math.cos(roamState.pitch),
       -Math.sin(roamState.pitch),
       -Math.cos(roamState.yaw) * Math.cos(roamState.pitch)
     ).normalize();
-    camera.lookAt(eyePos.clone().add(lookDir));
+    _aheadPoint.copy(_eyePos).add(_lookDir);
+    camera.lookAt(_aheadPoint);
     return;
   }
 
   if (isMobile) {
-    // Mobile: GTA Vice City back-camera framing (slightly elevated, subtle shoulder bias, speed pull-back)
     const clampedPitch = THREE.MathUtils.clamp(roamState.pitch, -0.5, 0.85);
-    const camBackDir = new THREE.Vector3(
+    _camBackDir.set(
       Math.sin(roamState.yaw) * Math.cos(clampedPitch),
       Math.sin(clampedPitch) + 0.14,
       Math.cos(roamState.yaw) * Math.cos(clampedPitch)
     ).normalize();
 
-    const rightVec = new THREE.Vector3(Math.cos(roamState.yaw), 0, -Math.sin(roamState.yaw));
-    const shoulderPivot = new THREE.Vector3(roamState.pos.x, roamState.pos.y + eyeHeight * 0.94, roamState.pos.z)
-      .addScaledVector(rightVec, camConfig.mobileShoulderRight);
+    _rightVec.set(Math.cos(roamState.yaw), 0, -Math.sin(roamState.yaw));
+    _shoulderPivot.set(roamState.pos.x, roamState.pos.y + eyeHeight * 0.92, roamState.pos.z)
+      .addScaledVector(_rightVec, camConfig.mobileShoulderRight);
 
     const desiredDist = isSprinting && isMoving ? camConfig.mobileDistanceSprint : camConfig.mobileDistanceWalk;
-    raycaster.set(eyePos, camBackDir);
-    const wallHits = raycaster.intersectObjects(buildingMeshes, false);
+    const camCandidates = collectNearbyMeshesXZ(_eyePos.x, _eyePos.z, desiredDist + 2.0, _eyePos.y - 6.0, _eyePos.y + 8.0);
     let safeDist = desiredDist;
-    if (wallHits.length > 0 && wallHits[0].distance < desiredDist) {
-      safeDist = Math.max(1.2, wallHits[0].distance - 0.45);
+    if (camCandidates.length > 0) {
+      raycaster.set(_eyePos, _camBackDir);
+      raycaster.far = desiredDist;
+      const wallHits = raycaster.intersectObjects(camCandidates, false);
+      raycaster.far = Infinity;
+      if (wallHits.length > 0 && wallHits[0].distance < desiredDist) {
+        safeDist = Math.max(1.4, wallHits[0].distance - 0.5);
+      }
     }
 
-    const desiredCamPos = shoulderPivot.clone().addScaledVector(camBackDir, safeDist);
+    _desiredCamPos.copy(_shoulderPivot).addScaledVector(_camBackDir, safeDist);
     if (!camConfig.initialized) {
-      camera.position.copy(desiredCamPos);
+      camera.position.copy(_desiredCamPos);
       camConfig.initialized = true;
     } else {
-      camera.position.lerp(desiredCamPos, 0.28);
+      camera.position.lerp(_desiredCamPos, 0.28);
     }
 
-    const aheadPoint = new THREE.Vector3(
-      roamState.pos.x - Math.sin(roamState.yaw) * 11.0,
-      roamState.pos.y + eyeHeight * 0.92 - Math.sin(clampedPitch) * 4.5,
-      roamState.pos.z - Math.cos(roamState.yaw) * 11.0
+    _aheadPoint.set(
+      roamState.pos.x - Math.sin(roamState.yaw) * 12.0,
+      roamState.pos.y + eyeHeight * 0.86 - Math.sin(clampedPitch) * 4.5,
+      roamState.pos.z - Math.cos(roamState.yaw) * 12.0
     );
-    camera.lookAt(aheadPoint);
+    camera.lookAt(_aheadPoint);
   } else {
-    // Desktop: exact original third-person camera framing (non-inverted)
     const desiredDist = camConfig.desktopDistance;
     const clampedPitch = THREE.MathUtils.clamp(roamState.pitch, -0.85, 0.85);
-    const camBackDir = new THREE.Vector3(
+    _camBackDir.set(
       Math.sin(roamState.yaw) * Math.cos(clampedPitch),
-      Math.sin(clampedPitch) + 0.06,
+      Math.sin(clampedPitch) + 0.08,
       Math.cos(roamState.yaw) * Math.cos(clampedPitch)
     ).normalize();
 
-    raycaster.set(eyePos, camBackDir);
-    const wallHits = raycaster.intersectObjects(buildingMeshes, false);
+    const camCandidates = collectNearbyMeshesXZ(_eyePos.x, _eyePos.z, desiredDist + 2.0, _eyePos.y - 6.0, _eyePos.y + 8.0);
     let safeDist = desiredDist;
-    if (wallHits.length > 0 && wallHits[0].distance < desiredDist) {
-      safeDist = Math.max(1.1, wallHits[0].distance - 0.45);
+    if (camCandidates.length > 0) {
+      raycaster.set(_eyePos, _camBackDir);
+      raycaster.far = desiredDist;
+      const wallHits = raycaster.intersectObjects(camCandidates, false);
+      raycaster.far = Infinity;
+      if (wallHits.length > 0 && wallHits[0].distance < desiredDist) {
+        safeDist = Math.max(1.4, wallHits[0].distance - 0.5);
+      }
     }
 
-    const desiredCamPos = eyePos.clone().addScaledVector(camBackDir, safeDist);
+    _desiredCamPos.copy(_eyePos).addScaledVector(_camBackDir, safeDist);
     if (!camConfig.initialized) {
-      camera.position.copy(desiredCamPos);
+      camera.position.copy(_desiredCamPos);
       camConfig.initialized = true;
     } else {
-      camera.position.lerp(desiredCamPos, 0.25);
+      camera.position.lerp(_desiredCamPos, 0.25);
     }
 
-    const aheadPoint = new THREE.Vector3(
+    _aheadPoint.set(
       roamState.pos.x - Math.sin(roamState.yaw) * 14.0,
-      roamState.pos.y + eyeHeight * 1.05 - Math.sin(clampedPitch) * 6.0,
+      roamState.pos.y + eyeHeight * 0.92 - Math.sin(clampedPitch) * 6.0,
       roamState.pos.z - Math.cos(roamState.yaw) * 14.0
     );
-    camera.lookAt(aheadPoint);
+    camera.lookAt(_aheadPoint);
   }
 }
 
@@ -3113,7 +3191,7 @@ function animate() {
   const elapsed = clock.getElapsedTime();
 
   if (appMode === 'roam') {
-    updateFreeRoam(dt, elapsed);
+    updateFreeRoam(dt);
     renderer.render(scene, camera);
     return;
   }
@@ -3147,8 +3225,7 @@ function animate() {
     }
 
     avatar.position.copy(pos);
-    syncActiveCharacterVisibility();
-    animateLimbs(avatar, isMoving, elapsed, 1.2, isPaused ? 0 : dt, {
+    animateLimbs(avatar, isMoving, 1.2, isPaused ? 0 : dt, {
       sprinting: false,
       jumping: false
     });
@@ -3199,46 +3276,50 @@ function animate() {
       }
     }
 
-    const eyeHeight = avatar.userData.eyeHeight || 2.1;
+    const eyeHeight = avatar.userData.eyeHeight || 4.32;
     const baseYaw = Math.atan2(smoothAheadTangent.x, smoothAheadTangent.z);
     const viewYaw = baseYaw + navLookOffset.yaw;
-    const viewDir = new THREE.Vector3(Math.sin(viewYaw), 0, Math.cos(viewYaw)).normalize();
+    _navViewDir.set(Math.sin(viewYaw), 0, Math.cos(viewYaw)).normalize();
 
     if (navCamMode === '3p') {
       applyFloorAndGhostState(currentFloorMode, pos.y);
       if (navSmoothCamY === null) navSmoothCamY = pos.y;
       navSmoothCamY = THREE.MathUtils.lerp(navSmoothCamY, pos.y, Math.min(1, dt * 6.5));
 
-      const elevBias = isMobile ? 0.24 : 0.14;
-      const pivot = new THREE.Vector3(pos.x, navSmoothCamY + eyeHeight * (isMobile ? 1.05 : 0.96), pos.z);
-      const behindDir = new THREE.Vector3(-viewDir.x, elevBias + navLookOffset.pitch * 0.5, -viewDir.z).normalize();
+      const elevBias = isMobile ? 0.22 : 0.14;
+      _navPivot.set(pos.x, navSmoothCamY + eyeHeight * (isMobile ? 0.98 : 0.92), pos.z);
+      _navBehind.set(-_navViewDir.x, elevBias + navLookOffset.pitch * 0.5, -_navViewDir.z).normalize();
 
-      raycaster.set(pivot, behindDir);
-      const hits = raycaster.intersectObjects(buildingMeshes, false);
-      let camDist = isMobile ? 6.4 : 6.6;
-      if (hits.length > 0 && hits[0].distance < camDist) {
-        camDist = Math.max(1.2, hits[0].distance - 0.45);
+      let camDist = isMobile ? 8.4 : 8.8;
+      const camCandidates = collectNearbyMeshesXZ(_navPivot.x, _navPivot.z, camDist + 2.0, _navPivot.y - 6.0, _navPivot.y + 8.0);
+      if (camCandidates.length > 0) {
+        raycaster.set(_navPivot, _navBehind);
+        raycaster.far = camDist;
+        const hits = raycaster.intersectObjects(camCandidates, false);
+        raycaster.far = Infinity;
+        if (hits.length > 0 && hits[0].distance < camDist) {
+          camDist = Math.max(1.4, hits[0].distance - 0.5);
+        }
       }
 
-      const desiredCam = pivot.clone().addScaledVector(behindDir, camDist);
-      camera.position.lerp(desiredCam, isMobile ? 0.14 : 0.18);
-      camera.lookAt(
-        new THREE.Vector3(
-          pos.x + viewDir.x * 13.0,
-          navSmoothCamY + eyeHeight * 1.02 + smoothAheadTangent.y * 3.2 - navLookOffset.pitch * 4.0,
-          pos.z + viewDir.z * 13.0
-        )
+      _desiredCamPos.copy(_navPivot).addScaledVector(_navBehind, camDist);
+      camera.position.lerp(_desiredCamPos, isMobile ? 0.14 : 0.18);
+      _navLook.set(
+        pos.x + _navViewDir.x * 13.0,
+        navSmoothCamY + eyeHeight * 0.90 + smoothAheadTangent.y * 3.2 - navLookOffset.pitch * 4.0,
+        pos.z + _navViewDir.z * 13.0
       );
+      camera.lookAt(_navLook);
     } else if (navCamMode === '1p') {
       applyFloorAndGhostState(currentFloorMode, null);
-      const eyePos = new THREE.Vector3(pos.x, pos.y + eyeHeight, pos.z);
-      const lookAhead = new THREE.Vector3(
-        eyePos.x + viewDir.x * 12.0,
-        eyePos.y + tangent.y * 5.0 - navLookOffset.pitch * 5.0,
-        eyePos.z + viewDir.z * 12.0
+      _eyePos.set(pos.x, pos.y + eyeHeight, pos.z);
+      _navLook.set(
+        _eyePos.x + _navViewDir.x * 12.0,
+        _eyePos.y + tangent.y * 5.0 - navLookOffset.pitch * 5.0,
+        _eyePos.z + _navViewDir.z * 12.0
       );
-      camera.position.lerp(eyePos, 0.25);
-      camera.lookAt(lookAhead);
+      camera.position.lerp(_eyePos, 0.25);
+      camera.lookAt(_navLook);
     }
   }
 
