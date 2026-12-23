@@ -5,6 +5,7 @@
 Built for the **Innovation and Design Thinking Lab**, GeoMSRIT combines custom architectural 3D modeling in Blender, real-time WebGL rendering in Three.js, and client-side Dijkstra shortest-path routing to help students and visitors visualize indoor routes before walking them in person.
 
 🌐 **Live Demo (GitHub Pages):** [https://saivareesh.github.io/geomsrit/](https://saivareesh.github.io/geomsrit/)
+
    **Official Website:**  https://geomsrit.saivareesh1.workers.dev/
 
 ---
