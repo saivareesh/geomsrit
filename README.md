@@ -1,35 +1,42 @@
-# GeoMSRIT — 3D Indoor Campus Navigation Platform
+<h1 align="center">GeoMSRIT — 3D Indoor Campus Navigation Platform</h1>
 
-**GeoMSRIT** is a student-built, serverless 3D interactive indoor campus map, room-to-room wayfinder, and free-roam exploration web application designed for the **Apex Block (Floors 3 & 4)** at **M.S. Ramaiah Institute of Technology (MSRIT), Bengaluru**.
+<p align="center">
+  A student-built, 100% serverless 3D interactive indoor campus map, room-to-room wayfinder, and free-roam explorer for the <b>Apex Block </b> at <b>M.S. Ramaiah Institute of Technology (MSRIT), Bengaluru</b>.
+</p>
 
-Built for the **Innovation and Design Thinking Lab**, GeoMSRIT combines custom architectural 3D modeling in Blender, real-time WebGL rendering in Three.js, and client-side Dijkstra shortest-path routing to help students and visitors visualize indoor routes before walking them in person.
+<p align="center">
+  <a href="https://geomsrit.saivareesh1.workers.dev/"><img src="https://img.shields.io/badge/LIVE%20WEB-Cloudflare%20Workers-F38020?style=for-the-badge" alt="Live Web App"></a>
+  <a href="https://saivareesh.github.io/geomsrit/"><img src="https://img.shields.io/badge/MIRROR-GitHub%20Pages-222222?style=for-the-badge" alt="GitHub Pages Mirror"></a>
+  <a href="https://github.com/saivareesh/geomsrit/releases/tag/v2.0"><img src="https://img.shields.io/badge/ANDROID-v2.0%20Release-3DDC84?style=for-the-badge" alt="Android v2.0 Release"></a>
+</p>
 
-🌐 **Live Demo (GitHub Pages):** [https://saivareesh.github.io/geomsrit/](https://saivareesh.github.io/geomsrit/)
+<p align="center">
+  <a href="https://github.com/saivareesh/geomsrit/releases"><img src="https://img.shields.io/badge/Release-v2.0-blue?style=flat-square" alt="Release v2.0"></a>
+  <a href="#system-architecture"><img src="https://img.shields.io/badge/Engine-Three.js%20v0.169.0-black?style=flat-square" alt="Three.js"></a>
+  <a href="#controls"><img src="https://img.shields.io/badge/Platform-PC%20%7C%20Mobile%20%7C%20Android-informational?style=flat-square" alt="Platforms"></a>
+</p>
 
-   **Official Website:**  https://geomsrit.saivareesh1.workers.dev/
+<div align="center">
+
+| **83 Nodes** | **6 Avatars** | **Floors 3 & 4** | **0 Backend** |
+| :---: | :---: | :---: | :---: |
+| Indoor coordinate graph with Dijkstra routing | Rigged, compressed `.glb` characters | Apex Block modeled in Blender | 100% client-side WebGL architecture |
+
+</div>
+
+> [!WARNING]
+> **Navigation Accuracy & Safety Notice:** This 3D map is an academic prototype covering Floors 3 and 4 of the Apex Block. Room assignments and corridor access may change; always follow official physical campus signage and emergency exit instructions in person. Also note that `final.glb` and character models load over the network on first visit—use Wi-Fi or **Lite Mode** on metered connections.
+
+> [!IMPORTANT]
+> **Official Sources & Prototype Disclaimer:** Use only the [Cloudflare Workers deployment](https://geomsrit.saivareesh1.workers.dev/), the [GitHub Pages mirror](https://saivareesh.github.io/geomsrit/), or this repository's **Releases** tab for Android APK builds. All playable 3D characters, avatars, and guide personas included in GeoMSRIT are used strictly for academic project development, technical demonstration, and non-commercial prototype testing.
 
 ---
 
 ## Key Features
 
-* **Two Interactive Modes:**
-  * **Free Roam Walk:** Explore Floors 3 and 4 freely, climb stairwells between levels, jump, and inspect rooms in 1st-Person or 3rd-Person view.
-  * **Guided Route (Wayfinder):** Select any starting room and destination room to compute the shortest indoor path with animated glowing path orbs, a pulsing destination beacon, and a live turn-by-turn navigation card.
-* **6 Rigged Animated 3D Characters:** Lazy-loaded `.glb` avatars with idle, walk, sprint, and jump animations:
-  * **GeoRobo (Robot)**
-  * **Monkey D. Luffy**
-  * **Iron Man**
-  * **Thor**
-  * **Shadow (Cid Kagenou)**
-  * **Roronoa Zoro (The Lost Man)** *(Fun-only Easter egg — intentionally wanders to wrong rooms or stops at walls; not for real navigation)*
-* **Custom Architectural Visuals:**
-  * Procedural GLSL shaders for corridor floor tiles, plastered walls, skirting boards, and stair treads.
-  * Mist-faded 7-floor atrium context (Floors 1, 2, 5, 6, and 7 are locked as "Coming Soon" placeholders) and a courtyard garden.
-  * Toggleable **Door Signs**, **Ghost Walls** (X-ray view), and **Floor 3 / Floor 4** isolation filters.
-* **Dark Glass UI & Lite Mode:**
-  * Sleek frosted-glass control drawer (click/tap outside to close on both PC and mobile), floating floor/mode HUD, and fullscreen toggle.
-  * **Lite Mode:** Preserves all visual details while capping pixel ratio, disabling PC shadow maps, simplifying raycast checks, and freeing inactive character RAM on low-end devices.
-* **Cross-Platform Support:** Full PC keyboard/mouse controls, unified portrait & landscape mobile touch controls, and a companion offline Android APK wrapper.
+| Interactive Modes | 6 Rigged 3D Characters | Custom Visuals & Performance |
+| :--- | :--- | :--- |
+| **Free Roam Walk:** Explore Floors 3 and 4 freely, climb stairwells, jump, and inspect rooms in 1st-Person or 3rd-Person view.<br><br>**Guided Route (Wayfinder):** Select start and destination rooms for shortest-path routing with animated glowing path orbs, a destination beacon, and live turn-by-turn cards. | Lazy-loaded `.glb` avatars with idle, walk, sprint, and jump animations:<br>• **GeoRobo** (Robot)<br>• **Monkey D. Luffy**<br>• **Iron Man**<br>• **Thor**<br>• **Shadow** (Cid Kagenou)<br>• **Roronoa Zoro** *(Fun-only Easter egg — intentionally wanders to wrong rooms or stops at walls; not for real navigation)* | **GLSL Shaders:** Procedural corridor tiles, plastered walls, skirting boards, and stair treads.<br><br>**Atrium & Toggles:** Mist-faded 7-floor atrium context (Floors 1, 2, 5, 6, and 7 locked as "Coming Soon"), courtyard garden, Door Signs, Ghost Walls (X-ray view), and floor isolation.<br><br>**Dark Glass UI & Lite Mode:** Click/tap-outside frosted-glass drawer, fullscreen toggle, and Lite Mode that caps pixel ratio, disables PC shadows, simplifies raycasts, and frees inactive character RAM. |
 
 ---
 
@@ -47,7 +54,7 @@ GeoMSRIT uses a **100% serverless, client-side architecture** with no backend AP
    * **Pathfinding Engine (`graph.js`):** Dijkstra's shortest-path algorithm operating across 83 indoor graph nodes (`AB` rooms, `H` hallway junctions, and `HS` stairwell nodes).
    * **Character & Visual Managers:** On-demand character GLB loading, camera collision avoidance, floor visibility filters, and locked-floor barriers.
 4. **Static 3D Assets & Data Layer**
-   * `final.glb`: Blender-modeled Apex Block (Floors 3 & 4) compressed with Draco/Meshopt + WebP textures.
+   * `final.glb`: Blender-modeled Apex Block compressed with Draco/Meshopt + WebP textures.
    * `characters/`: 6 compressed, rigged character `.glb` files.
    * External Static CDN (`unpkg.com`) for Three.js `v0.169.0` ES Modules and Draco/Meshopt WASM decoders.
 
@@ -65,25 +72,26 @@ GeoMSRIT uses a **100% serverless, client-side architecture** with no backend AP
 
 ```text
 geomsrit/
-├── index.html                          # App entry point, HUD markup, and import maps
-├── main.js                             # Three.js WebGL engine, shaders, physics, UI & controls
-├── graph.js                            # 83-node indoor coordinate graph & Dijkstra pathfinder
-├── final.glb                           # Compressed 3D model of Apex Block (Floors 3 & 4)
-├── characters/                         # Rigged & compressed 3D character models (.glb)
+├── index.html                            # App entry point, HUD markup, and import maps
+├── main.js                               # Three.js WebGL engine, shaders, physics, UI & controls
+├── graph.js                              # 83-node indoor coordinate graph & Dijkstra pathfinder
+├── final.glb                             # Compressed 3D model of Apex Block (Floors 3 & 4)
+├── characters/                           # Rigged & compressed 3D character models (.glb)
 │   ├── robot_final.compressed.glb
 │   ├── luffy_final.compressed.glb
 │   ├── iron_final.compressed.glb
 │   ├── Thor_final.compressed.glb
 │   ├── zoro_final.compressed.glb
 │   └── Shadow_final_rigged.compressed.glb
-└── README.md                           # Project documentation
+├── docs/                                 # Presentation, poster & README banner assets
+└── README.md                             # Project documentation
 ```
-
 ---
 
 ## Controls
 
 ### PC (Desktop)
+
 | Input | Action |
 | :--- | :--- |
 | `W` `A` `S` `D` / Arrow Keys | Move character (Free Roam) |
@@ -94,38 +102,12 @@ geomsrit/
 | `F` | Toggle Fullscreen |
 
 ### Mobile (Touch)
+
 * **Left Virtual Joystick:** Move character
 * **Right Screen Drag:** Look around / Orbit camera
 * **Action Buttons:** `Jump`, `Sprint`, and `View` (1P/3P toggle)
 
 ---
-
-## Running Locally
-
-Because GeoMSRIT uses ES modules and loads `.glb` assets via `fetch`, it must be served over a local HTTP server (opening `index.html` directly via `file://` will be blocked by browser CORS policies).
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/saivareesh/geomsrit.git
-   cd geomsrit
-   ```
-2. Start a local static server:
-   ```bash
-   python -m http.server 8000
-   ```
-3. Open `http://localhost:8000` in any WebGL-enabled browser.
-
----
-
-## Developers
-
-Designed, modeled, and developed by first-year engineering students at **M.S. Ramaiah Institute of Technology (MSRIT)** for the Innovation and Design Thinking Lab:
-
-* **Ahmed**
-* **Abdulla**
-* **Sai Vareesh**
-* **Kaushik**
-* **Rahul**
 
 ---
 
