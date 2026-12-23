@@ -26,8 +26,7 @@ Navigating a large, bustling campus like MSRIT can be overwhelming for newcomers
 - **Frontend:** React.js / Flutter / HTML, CSS, JavaScript
 - **Mapping & GIS:** Leaflet.js / Mapbox / Google Maps API / OpenStreetMap / QGIS
 - **Backend:** Node.js & Express / Python (Django/Flask)
-- **Database:** MongoDB / PostgreSQL (PostGIS) / Firebase
-- **Deployment:** Vercel / Netlify / Render / GitHub Pages
+- **Deployment:** Cloudflare / GitHub Pages
 
 ---
 
