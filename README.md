@@ -7,11 +7,11 @@
 <p align="center">
   <a href="https://geomsrit.saivareesh1.workers.dev/"><img src="https://img.shields.io/badge/LIVE%20WEB-Cloudflare%20Workers-F38020?style=for-the-badge" alt="Live Web App"></a>
   <a href="https://saivareesh.github.io/geomsrit/"><img src="https://img.shields.io/badge/MIRROR-GitHub%20Pages-222222?style=for-the-badge" alt="GitHub Pages Mirror"></a>
-  <a href="https://github.com/saivareesh/geomsrit/releases/tag/v2.0"><img src="https://img.shields.io/badge/ANDROID-v2.0%20Release-3DDC84?style=for-the-badge" alt="Android v2.0 Release"></a>
+  <a href="https://github.com/saivareesh/geomsrit/releases/tag/v3.0"><img src="https://img.shields.io/badge/ANDROID-v3.0%20Release-3DDC84?style=for-the-badge" alt="Android v3.0 Release"></a></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/saivareesh/geomsrit/releases"><img src="https://img.shields.io/badge/Release-v2.0-blue?style=flat-square" alt="Release v2.0"></a>
+  <a href="https://github.com/saivareesh/geomsrit/releases/tag/v3.0"><img src="https://img.shields.io/badge/Release-v3.0-blue?style=flat-square" alt="Release v3.0"></a>
   <a href="#system-architecture"><img src="https://img.shields.io/badge/Engine-Three.js%20v0.169.0-black?style=flat-square" alt="Three.js"></a>
   <a href="#controls"><img src="https://img.shields.io/badge/Platform-PC%20%7C%20Mobile%20%7C%20Android-informational?style=flat-square" alt="Platforms"></a>
 </p>
